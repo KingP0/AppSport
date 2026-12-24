@@ -1,0 +1,4 @@
+__pycache__/
+*.rgba
+node_modules/
+appsport-20*.json

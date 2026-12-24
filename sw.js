@@ -1,0 +1,17 @@
+// Hors ligne. Les fichiers de l'app : réseau d'abord (mises à jour immédiates), cache en secours. Les images : cache d'abord.
+const V = 'appsport-v1', IMG = 'appsport-img-v1';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/core.js', 'js/store.js', 'js/sync.js', 'js/art.js', 'js/ui.js', 'vendor/qrcode.mjs', 'data/exercises.json', 'fonts/chakra-petch-latin-500-normal.woff2', 'fonts/chakra-petch-latin-700-normal.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'img/icon-192.png', ...[0, 1, 2, 3].map((i) => `img/boss/${i}.webp`), ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [`img/hero/m${i}.webp`, `img/hero/f${i}.webp`])];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
+// Ne supprime que NOS anciens caches : d'autres apps vivent sur la même adresse github.io.
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('appsport-') && n !== V && n !== IMG).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const still = /\/(img|fonts)\//.test(u.pathname);
+  e.respondWith((async () => {
+    if (still) { const hit = await caches.match(e.request, { ignoreSearch: true }); if (hit) return hit; const r = await fetch(e.request); if (r.ok) (await caches.open(IMG)).put(e.request, r.clone()); return r; }
+    const cache = await caches.open(V), old = await cache.match(e.request, { ignoreSearch: true });
+    const net = fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) cache.put(e.request, r.clone()); return r; });
+    if (!old) return net;
+    return Promise.race([net.catch(() => old), new Promise((ok) => setTimeout(() => ok(old), 3000))]);
+  })());
+});

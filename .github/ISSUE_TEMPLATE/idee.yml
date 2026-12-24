@@ -1,0 +1,11 @@
+name: Idée
+description: Une fonctionnalité à ajouter ou à changer
+labels: [idée]
+body:
+  - type: textarea
+    id: idee
+    attributes: {label: Ton idée}
+    validations: {required: true}
+  - type: dropdown
+    id: priorite
+    attributes: {label: Importance, options: [Indispensable, Utile, Bonus]}

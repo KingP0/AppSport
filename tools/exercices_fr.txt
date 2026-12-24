@@ -1,0 +1,119 @@
+# id|nom français|réf (charge max / poids du corps pour 100 pts)|options|consigne
+# options : d = 2 haltères (charge par haltère) ; b0.65 = poids du corps x 0.65 ; t = en secondes ; - = rien
+Barbell_Bench_Press_-_Medium_Grip|Développé couché barre|1.75|-|Omoplates serrées, pieds au sol. Descends la barre au bas des pecs, coudes à 45-70°, puis pousse sans décoller les fesses.
+Barbell_Incline_Bench_Press_-_Medium_Grip|Développé incliné barre|1.45|-|Banc à 30°. Descends vers le haut des pecs, poignets au-dessus des coudes, puis pousse droit vers le haut.
+Decline_Barbell_Bench_Press|Développé décliné barre|1.8|-|Cale bien les jambes. Descends vers le bas des pecs en contrôlant, puis pousse.
+Dumbbell_Bench_Press|Développé couché haltères|0.72|d|Descends les haltères de chaque côté de la poitrine, avant-bras verticaux, puis pousse en les rapprochant.
+Incline_Dumbbell_Press|Développé incliné haltères|0.62|d|Banc à 30°. Garde les omoplates serrées et descends jusqu'à sentir un étirement confortable.
+Dumbbell_Flyes|Écarté couché haltères|0.38|d|Coudes légèrement fléchis et fixes. Ouvre les bras en arc de cercle, puis referme en serrant les pecs.
+Incline_Dumbbell_Flyes|Écarté incliné haltères|0.35|d|Comme l'écarté couché, sur banc à 30°. Charge légère, descente lente.
+Cable_Crossover|Écarté à la poulie vis-à-vis|0.5|-|Buste légèrement penché, ramène les mains devant toi en serrant les pecs. Contrôle le retour.
+Butterfly|Pec deck (butterfly)|1.35|-|Dos plaqué au dossier. Ferme les bras sans à-coup, marque une seconde, reviens lentement.
+Machine_Bench_Press|Presse pectorale machine|1.7|-|Règle le siège pour que les poignées soient à mi-poitrine. Pousse sans verrouiller brutalement les coudes.
+Smith_Machine_Bench_Press|Développé couché Smith|1.8|-|Barre à l'aplomb du bas des pecs. Même trajectoire contrôlée qu'à la barre libre.
+Dips_-_Chest_Version|Dips pectoraux|1.75|b0.95|Buste penché en avant, coudes un peu ouverts. Descends jusqu'à ce que les bras soient parallèles au sol.
+Pushups|Pompes|1.75|b0.65|Corps gainé de la tête aux talons. Descends la poitrine près du sol, coudes à 45°, puis pousse.
+Push-Ups_With_Feet_Elevated|Pompes pieds surélevés|1.85|b0.74|Pieds sur un banc, corps aligné. Plus les pieds sont hauts, plus l'épaule travaille.
+Incline_Push-Up|Pompes inclinées|1.4|b0.45|Mains sur un support stable. Idéal pour débuter : garde le corps bien droit.
+Push-Up_Wide|Pompes larges|1.75|b0.65|Mains plus larges que les épaules. Descends en contrôlant sans creuser le dos.
+Barbell_Deadlift|Soulevé de terre|2.75|-|Barre contre les tibias, dos plat, abdos serrés. Pousse le sol avec les jambes, puis tends les hanches.
+Sumo_Deadlift|Soulevé de terre sumo|2.75|-|Pieds larges, pointes ouvertes, mains entre les jambes. Genoux dans l'axe des pieds, dos plat.
+Trap_Bar_Deadlift|Soulevé de terre trap bar|2.9|-|Place-toi au centre, dos plat. Pousse dans le sol et monte hanches et épaules ensemble.
+Romanian_Deadlift|Soulevé de terre roumain|2.1|-|Genoux à peine fléchis. Recule les fesses, barre le long des cuisses, jusqu'à l'étirement des ischios.
+Stiff-Legged_Dumbbell_Deadlift|Soulevé jambes tendues haltères|0.85|d|Dos plat, hanches en arrière. Descends les haltères près des jambes sans arrondir le dos.
+Rack_Pulls|Rack pull|3.1|-|Barre à hauteur des genoux. Dos plat, serre les fessiers en haut sans te pencher en arrière.
+Pullups|Tractions pronation|1.65|b1|Pars bras tendus, tire les coudes vers les hanches jusqu'à passer le menton, redescends lentement.
+Chin-Up|Tractions supination|1.7|b1|Paumes vers toi, mains largeur d'épaules. Poitrine vers la barre, sans élan.
+V-Bar_Pullup|Tractions prise neutre|1.7|b1|Prise serrée, paumes face à face. Tire la poitrine vers les poignées.
+Band_Assisted_Pull-Up|Tractions assistées élastique|1.65|b0.7|Genou ou pied dans l'élastique. Même mouvement que la traction, avec une descente de 3 secondes.
+Wide-Grip_Lat_Pulldown|Tirage vertical prise large|1.45|-|Buste presque droit, tire la barre vers le haut de la poitrine en abaissant les épaules.
+Close-Grip_Front_Lat_Pulldown|Tirage vertical prise serrée|1.45|-|Tire vers le haut de la poitrine, coudes près du corps. Contrôle la remontée.
+Underhand_Cable_Pulldowns|Tirage vertical supination|1.45|-|Paumes vers toi. Tire les coudes vers le bas et l'arrière.
+Straight-Arm_Pulldown|Pull-over à la poulie|0.65|-|Bras presque tendus, amène la barre aux cuisses en gardant le buste fixe.
+Bent_Over_Barbell_Row|Rowing barre buste penché|1.5|-|Buste à environ 45°, dos plat. Tire la barre vers le nombril en serrant les omoplates.
+Reverse_Grip_Bent-Over_Rows|Rowing barre supination|1.5|-|Paumes vers l'avant, tire vers le bas du ventre, coudes près du corps.
+One-Arm_Dumbbell_Row|Rowing haltère un bras|0.75|-|Appui sur le banc, dos plat. Tire l'haltère vers la hanche sans tourner le buste.
+Seated_Cable_Rows|Tirage horizontal poulie|1.5|-|Dos droit, tire vers le nombril en serrant les omoplates. Ne te balance pas.
+T-Bar_Row_with_Handle|Rowing T-bar|1.4|-|Dos plat, genoux fléchis. Tire vers la poitrine puis contrôle la descente.
+Leverage_Iso_Row|Rowing machine|1.6|-|Poitrine contre l'appui. Tire les coudes vers l'arrière et marque une pause.
+Inverted_Row|Rowing inversé|1.5|b0.6|Corps gainé sous la barre. Tire la poitrine vers la barre, talons au sol.
+Face_Pull|Face pull|0.55|-|Poulie à hauteur du visage. Tire la corde vers le front, coudes hauts, en ouvrant les mains.
+Hyperextensions_Back_Extensions|Extensions lombaires au banc|1.3|b0.55|Descends dos plat, remonte jusqu'à l'alignement sans cambrer au-delà.
+Barbell_Shrug|Shrugs barre|2.3|-|Hausse les épaules droit vers les oreilles, pause en haut, sans rouler les épaules.
+Dumbbell_Shrug|Shrugs haltères|0.95|d|Bras tendus, monte les épaules le plus haut possible, redescends lentement.
+Standing_Military_Press|Développé militaire debout|1.1|-|Fessiers et abdos serrés. Pousse la barre au-dessus de la tête, sans cambrer.
+Barbell_Shoulder_Press|Développé épaules barre assis|1.15|-|Dos calé. Descends jusqu'au menton, puis pousse au-dessus de la tête.
+Dumbbell_Shoulder_Press|Développé épaules haltères|0.5|d|Haltères à hauteur des oreilles, pousse vers le haut sans les entrechoquer.
+Arnold_Dumbbell_Press|Développé Arnold|0.45|d|Pars paumes vers toi et tourne les poignets pendant la poussée.
+Machine_Shoulder_Military_Press|Développé épaules machine|1.2|-|Dos plaqué, poignées à hauteur des épaules. Pousse sans hausser les épaules.
+Side_Lateral_Raise|Élévations latérales haltères|0.24|d|Coudes souples, monte les bras jusqu'à l'horizontale, sans élan. Descente lente.
+Front_Dumbbell_Raise|Élévations frontales haltères|0.26|d|Monte devant toi jusqu'à hauteur des épaules, buste immobile.
+Seated_Bent-Over_Rear_Delt_Raise|Oiseau haltères assis|0.24|d|Buste penché, ouvre les bras sur les côtés en serrant l'arrière des épaules.
+Reverse_Machine_Flyes|Oiseau à la machine|0.95|-|Poitrine contre le dossier, ouvre les bras sans hausser les épaules.
+Upright_Barbell_Row|Rowing menton|0.8|-|Prise plutôt large, tire les coudes vers le haut sans dépasser les épaules.
+Barbell_Curl|Curl barre|0.75|-|Coudes fixes le long du corps. Monte sans balancer le buste, descends lentement.
+EZ-Bar_Curl|Curl barre EZ|0.75|-|Même mouvement que le curl barre, plus doux pour les poignets.
+Dumbbell_Bicep_Curl|Curl haltères|0.32|d|Tourne la paume vers le haut en montant. Garde les coudes immobiles.
+Hammer_Curls|Curl marteau|0.36|d|Paumes face à face, coudes fixes. Travaille aussi l'avant-bras.
+Incline_Dumbbell_Curl|Curl incliné haltères|0.27|d|Banc à 45-60°, bras vers l'arrière. Étirement complet en bas, sans élan.
+Preacher_Curl|Curl au pupitre|0.65|-|Bras plaqués au pupitre. Ne tends pas brutalement les coudes en bas.
+Concentration_Curls|Curl concentré|0.3|-|Coude contre la cuisse, monte lentement et serre le biceps en haut.
+Standing_Biceps_Cable_Curl|Curl à la poulie|0.75|-|Un pas en arrière, coudes fixes. La tension reste constante tout du long.
+Triceps_Pushdown|Extension triceps poulie barre|0.8|-|Coudes collés au corps, tends les bras vers le bas sans avancer les épaules.
+Triceps_Pushdown_-_Rope_Attachment|Extension triceps poulie corde|0.65|-|Écarte la corde en fin de mouvement et serre le triceps.
+Triceps_Overhead_Extension_with_Rope|Extension triceps corde nuque|0.6|-|Dos à la poulie, coudes près de la tête. Tends les bras vers l'avant et le haut.
+EZ-Bar_Skullcrusher|Barre au front EZ|0.65|-|Descends la barre vers le front ou juste derrière, coudes serrés et fixes.
+Close-Grip_Barbell_Bench_Press|Développé couché prise serrée|1.5|-|Mains largeur d'épaules, coudes près du corps. Descends au bas des pecs.
+Dips_-_Triceps_Version|Dips triceps|1.75|b0.95|Buste droit, coudes vers l'arrière. Descends sous contrôle, sans douleur à l'épaule.
+Bench_Dips|Dips sur banc|1.6|b0.5|Mains sur le banc, descends jusqu'à 90° aux coudes, pas plus bas.
+Standing_Dumbbell_Triceps_Extension|Extension triceps haltère nuque|0.45|-|Un haltère à deux mains derrière la tête, coudes serrés, puis tends les bras.
+Tricep_Dumbbell_Kickback|Kickback triceps|0.2|d|Buste penché, bras parallèle au sol. Tends l'avant-bras vers l'arrière.
+Palms-Up_Barbell_Wrist_Curl_Over_A_Bench|Flexion des poignets barre|0.6|-|Avant-bras posés sur le banc, enroule les poignets vers le haut.
+Farmers_Walk|Marche du fermier|1.1|dt|Charge lourde dans chaque main, épaules basses, petits pas. Note la durée en secondes.
+Barbell_Squat|Squat barre|2.3|-|Pieds largeur d'épaules. Descends au moins jusqu'à la parallèle, dos gainé, genoux dans l'axe des pieds.
+Front_Squat_Clean_Grip|Squat avant|1.9|-|Barre sur les épaules, coudes hauts. Reste le plus droit possible.
+Goblet_Squat|Goblet squat|0.75|-|Charge contre la poitrine. Descends entre les genoux, dos droit.
+Smith_Machine_Squat|Squat Smith|2.4|-|Pieds légèrement en avant. Descente contrôlée, dos plaqué contre la barre.
+Hack_Squat|Hack squat|2.8|-|Dos plaqué, descends jusqu'à 90° ou plus sans décoller les hanches.
+Leg_Press|Presse à cuisses|4.4|-|Bas du dos collé au siège. Descends sans que le bassin s'enroule, ne verrouille pas les genoux.
+Leg_Extensions|Leg extension|1.4|-|Genoux alignés avec l'axe de la machine. Tends les jambes, pause en haut, descente lente.
+Dumbbell_Lunges|Fentes haltères|0.6|d|Grand pas, buste droit. Descends le genou arrière près du sol, pousse sur le talon avant.
+Bodyweight_Walking_Lunge|Fentes marchées|1.5|b0.8|Enchaîne les pas en gardant le buste droit et le genou avant stable.
+Split_Squat_with_Dumbbells|Squat bulgare haltères|0.55|d|Pied arrière sur le banc. Descends à la verticale, poids sur la jambe avant.
+Dumbbell_Step_Ups|Montées sur banc haltères|0.5|d|Pied entier sur le banc, monte sans pousser avec la jambe du bas.
+Bodyweight_Squat|Squat au poids du corps|1.7|b0.75|Talons au sol, hanches en arrière, descends jusqu'à la parallèle ou plus bas.
+Freehand_Jump_Squat|Squat sauté|1.6|b0.75|Descends en squat puis saute. Amortis la réception en silence.
+Barbell_Hip_Thrust|Hip thrust barre|2.8|-|Haut du dos sur le banc, barre sur les hanches. Monte jusqu'à l'alignement, menton rentré.
+Butt_Lift_Bridge|Pont fessier|1.7|b0.6|Allongé, pieds près des fesses. Monte le bassin et serre les fessiers 1 à 2 secondes.
+Single_Leg_Glute_Bridge|Pont fessier une jambe|1.6|b0.6|Une jambe tendue, bassin bien horizontal pendant toute la montée.
+One-Legged_Cable_Kickback|Kickback fessier poulie|0.4|-|Buste fixe, pousse la jambe vers l'arrière sans cambrer.
+Lying_Leg_Curls|Leg curl allongé|0.95|-|Hanches plaquées, ramène les talons vers les fesses, descente en 3 secondes.
+Seated_Leg_Curl|Leg curl assis|1.15|-|Cuisses bien calées, plie les genoux jusqu'au bout, reviens lentement.
+Natural_Glute_Ham_Raise|Nordic curl|1.4|b0.8|Chevilles bloquées, descends le corps gainé le plus lentement possible.
+Good_Morning|Good morning|1.3|-|Barre sur le dos, hanches en arrière, dos plat. Commence très léger.
+Standing_Calf_Raises|Mollets debout machine|2.6|-|Descends les talons bas, monte sur la pointe et tiens une seconde.
+Seated_Calf_Raise|Mollets assis|1.7|-|Amplitude complète, sans rebond en bas.
+Standing_Dumbbell_Calf_Raise|Mollets debout haltères|0.7|d|Pointe sur une marche, montée complète puis étirement lent.
+Thigh_Abductor|Abducteurs machine|1.6|-|Ouvre les cuisses en contrôlant, sans décoller le dos.
+Thigh_Adductor|Adducteurs machine|1.6|-|Ferme les cuisses lentement, retour contrôlé.
+One-Arm_Kettlebell_Swings|Swing kettlebell|0.6|-|Le mouvement vient des hanches, pas des bras. Dos plat, fessiers serrés en haut.
+Power_Clean|Power clean|1.45|-|Barre près du corps, extension explosive des hanches, réception coudes hauts. Apprends-le léger.
+Clean_and_Press|Épaulé-développé|1.0|-|Amène la barre aux épaules, stabilise, puis pousse au-dessus de la tête.
+Plank|Gainage planche|0|t|Avant-bras au sol, corps aligné, abdos et fessiers serrés. Note la durée en secondes.
+Side_Bridge|Gainage latéral|0|t|Coude sous l'épaule, bassin haut. Note la durée par côté.
+Crunches|Crunchs|1.3|b0.35|Enroule le haut du dos sans tirer sur la nuque.
+Cable_Crunch|Crunch à la poulie|1.0|-|À genoux, enroule la colonne en amenant les coudes vers les cuisses.
+Reverse_Crunch|Crunch inversé|1.2|b0.35|Décolle le bassin en enroulant, sans balancer les jambes.
+Knee_Hip_Raise_On_Parallel_Bars|Relevé de genoux suspendu|1.2|b0.35|Monte les genoux en enroulant le bassin, sans élan.
+Flat_Bench_Lying_Leg_Raise|Relevé de jambes allongé|1.2|b0.35|Bas du dos plaqué, descends les jambes sans cambrer.
+Russian_Twist|Russian twist|1.2|b0.3|Buste incliné, tourne les épaules d'un côté à l'autre. Compte chaque côté.
+Ab_Roller|Roulette abdominale|1.35|b0.5|Bassin rentré, déroule aussi loin que possible sans creuser le dos.
+Dead_Bug|Dead bug|0|b0.2|Bas du dos plaqué, allonge bras et jambe opposés, lentement.
+Mountain_Climbers|Mountain climbers|0|t|En position de pompe, ramène les genoux en rythme. Note la durée en secondes.
+Burpees|Burpees|0|b0.8|Squat, planche, pompe, saut. Garde un rythme régulier.
+Jumping_Jacks|Jumping jacks|0|t|Réceptions souples, rythme régulier. Note la durée en secondes.
+Rope_Jumping|Corde à sauter|0|t|Petits sauts sur la pointe, poignets souples. Note la durée en secondes.
+Barbell_Ab_Rollout|Roulette à la barre|1.35|b0.5|Même mouvement que la roulette, barre chargée de petits disques.
+Pallof_Press|Pallof press|0.35|-|De profil à la poulie, tends les bras sans laisser le buste tourner.
+Superman|Superman|0|t|Allongé sur le ventre, décolle bras et jambes. Note la durée en secondes.
+Kettlebell_Thruster|Thruster kettlebell|0.45|-|Squat complet puis poussée au-dessus de la tête dans le même élan.

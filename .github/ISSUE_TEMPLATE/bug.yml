@@ -1,0 +1,23 @@
+name: Bug
+description: Quelque chose ne marche pas ou s'affiche mal
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Cette fiche est publique : pas de poids, de jeton ni de phrase secrète. Une capture d'écran aide énormément."
+  - type: textarea
+    id: probleme
+    attributes: {label: Que se passe-t-il ?, placeholder: "Je touche…, je m'attends à…, mais…"}
+    validations: {required: true}
+  - type: textarea
+    id: capture
+    attributes: {label: Capture d'écran, placeholder: Colle ou glisse ton image ici}
+  - type: input
+    id: ecran
+    attributes: {label: Écran concerné (rempli par l'app)}
+  - type: input
+    id: appareil
+    attributes: {label: Appareil (rempli par l'app)}
+  - type: input
+    id: erreurs
+    attributes: {label: Erreurs techniques (remplies par l'app)}
