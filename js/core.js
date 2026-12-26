@@ -214,9 +214,10 @@ export function weekSets(state, exo, now = Date.now()) {
 }
 
 // ---------- Boss, raid, ombre ----------
+// dx : décalage du dessin sur la carte de l'accueil
 export const BOSSES = [
-  { n: 'Ignar', t: 'le Cornu', c: '#ff7a2e' }, { n: 'Roghal', t: 'le Golem fendu', c: '#ffc23d' },
-  { n: 'Givrax', t: 'le Colosse de glace', c: '#7df0ff' }, { n: 'Umbrok', t: 'la Couronne noire', c: '#e05bff' },
+  { id: 'ignar', n: 'Ignar', t: 'le Cornu', c: '#ff7a2e', dx: -62 }, { id: 'roghal', n: 'Roghal', t: 'le Golem fendu', c: '#ffc23d', dx: -8 },
+  { id: 'givrax', n: 'Givrax', t: 'le Colosse de glace', c: '#7df0ff', dx: -44 }, { id: 'umbrok', n: 'Umbrok', t: 'la Couronne noire', c: '#e05bff', dx: -30 },
 ];
 const monthIdx = (m) => { const [y, k] = m.split('-').map(Number); return y * 12 + k - 1; };
 export const bossOf = (m) => monthIdx(m) % 4;

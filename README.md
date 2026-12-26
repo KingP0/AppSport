@@ -21,7 +21,7 @@ Ne mets jamais de jeton, de phrase secrète ni de fichier exporté dans ce dép�
 | Images des personnages | Branche [`atelier-personnages`](https://github.com/KingP0/AppSport/tree/atelier-personnages) : originaux en grand format et programme qui les fabrique. Dans l'app, ils sont dans `img/hero/`, et leurs repères (taille, axe, visage, pieds) dans `js/heros.js` |
 | Icône de l'app | `img/icon-v2-*.png`, citées dans `manifest.webmanifest` et `index.html`. Change leur nom à chaque nouvelle icône, sinon les téléphones gardent l'ancienne |
 | Contours de la carte des muscles | `js/carte.js` ; ses couleurs sont dans `css/style.css` |
-| Boss | `tools/art/hero.c`, puis `tools/art/render_all.py` |
+| Boss | Noms, couleurs et cadrage : `BOSSES` dans `js/core.js`. Dessins : `img/boss/`, faits dans le dossier `boss/` de la branche [`atelier-personnages`](https://github.com/KingP0/AppSport/tree/atelier-personnages) |
 
 ### Les personnages
 Chaque image s'appelle `m-` ou `f-`, puis la forme : `e1` et `d1` pour le départ mince, `e2` et `d2` pour le départ en surpoids, puis `c`, `b`, `a`, `s`, `ss`, `sss`. Un `p` à la fin désigne la forme évoluée du même rang, débloquée après quelques niveaux gagnés dans ce rang. Après un changement d'image, augmente le numéro de `V` dans `sw.js` pour que les téléphones la rechargent.
@@ -39,3 +39,14 @@ Exercices et photos : [free-exercise-db](https://github.com/yuhonas/free-exercis
 Carte des muscles : contours redessinés et simplifiés d'après [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html), © The Database Center for Life Science, licence [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 
 Personnages originaux, dessinés à partir de modèles 3D sous licence CC0 : [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) de Quaternius (corps) et modèles d'exemple VRoid de pixiv (cheveux, visage, bottes).
+
+Boss, redessinés à partir de modèles 3D existants (pose, formes, ajouts et couleurs modifiés) :
+
+| Boss | Modèle d'origine | Auteurs | Licence du modèle |
+|---|---|---|---|
+| Ignar | [Mountain Dragon](https://sketchfab.com/3d-models/mountain-dragon-0a0665396f634b0e9d0872720087f52c) | Alexey Zaika | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Roghal | [Forest Monster](https://opengameart.org/content/forest-monster) | CDmir | CC0 |
+| Givrax | Dragoon, du jeu [Unvanquished](https://unvanquished.net) | RXMT, Khaos, Enneract, Viech, gavlig | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Umbrok | Tyrant, du jeu [Unvanquished](https://unvanquished.net) | DandoomBuggy, Gregstein, gavlig | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+Les images `img/boss/givrax.webp` et `img/boss/umbrok.webp` sont donc elles aussi sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) : on peut les réutiliser en citant ces auteurs et en gardant la même licence.
