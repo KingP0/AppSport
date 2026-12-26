@@ -42,6 +42,16 @@ def lisse_masque(m, s, zone=None):
     return np.clip((f - 0.5) * max(2.2, 1.6 * s) + 0.5, 0, 1)
 
 
+def aux_points(im, x, y, w=4096):
+    """valeurs de l'image aux points (x, y), par paquets : OpenCV limite la largeur des listes"""
+    n = len(x)
+    h = -(-n // w)
+    p = h * w - n
+    x = np.pad(np.asarray(x, np.float32), (0, p)).reshape(h, w)
+    y = np.pad(np.asarray(y, np.float32), (0, p)).reshape(h, w)
+    return cv2.remap(im, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).ravel()[:n]
+
+
 class Dessin:
     def __init__(s, cam, pieces, lum=(-0.55, 0.80, 0.62), W=None):
         s.cam = cam
@@ -224,13 +234,7 @@ class Dessin:
         yy, xx = np.nonzero(cr)
         if len(xx) == 0:
             return np.zeros((s.H, s.W), np.float32), 0
-        q = lambda k: cv2.remap(
-            f,
-            (xx + nx[yy, xx] * k).astype(np.float32).reshape(1, -1),
-            (yy + ny[yy, xx] * k).astype(np.float32).reshape(1, -1),
-            cv2.INTER_LINEAR,
-            borderMode=cv2.BORDER_REPLICATE,
-        )[0]
+        q = lambda k: aux_points(f, xx + nx[yy, xx] * k, yy + ny[yy, xx] * k)
         ctr = f[yy, xx] - np.maximum(q(r), q(-r))
         ok = ctr > 0.18 * bas
         cr[:] = False

@@ -30,3 +30,8 @@ def essai(*nom):
 def source(*nom):
     """modèles d'origine de Quaternius (CC0)"""
     return _chemin(RACINE, "sources", "quaternius", *nom)
+
+
+def monstre(*nom):
+    """modèles d'origine des boss (auteurs et licences : sources/monstres/LICENCES.md)"""
+    return _chemin(RACINE, "sources", "monstres", *nom)
