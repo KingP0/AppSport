@@ -18,7 +18,7 @@ Ne mets jamais de jeton, de phrase secrète ni de fichier exporté dans ce dép�
 | Textes et écrans | `js/app.js` |
 | Couleurs et mise en page | `css/style.css` |
 | Noms et consignes des exercices | `tools/exercices_fr.txt`, puis `tools/build_exercises.py` |
-| Images des personnages | `img/hero/` et leurs repères (taille, axe, visage, pieds) dans `js/heros.js` |
+| Images des personnages | Branche [`atelier-personnages`](https://github.com/KingP0/AppSport/tree/atelier-personnages) : originaux en grand format et programme qui les fabrique. Dans l'app, ils sont dans `img/hero/`, et leurs repères (taille, axe, visage, pieds) dans `js/heros.js` |
 | Icône de l'app | `img/icon-v2-*.png`, citées dans `manifest.webmanifest` et `index.html`. Change leur nom à chaque nouvelle icône, sinon les téléphones gardent l'ancienne |
 | Contours de la carte des muscles | `js/carte.js` ; ses couleurs sont dans `css/style.css` |
 | Boss | `tools/art/hero.c`, puis `tools/art/render_all.py` |
