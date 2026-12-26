@@ -360,12 +360,16 @@ def sur_fond(im, c="#262238", c2=None, w=None):
 
 
 def recadre(im, marge=14):
-    """coupe le vide autour de la partie opaque"""
+    """coupe le vide autour de la partie opaque ; la lueur s'éteint en douceur avant le bord"""
     m = im[..., 3] > 128
     ys, xs = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0))
     y0, y1 = max(ys[0] - marge, 0), min(ys[-1] + marge + 1, im.shape[0])
     x0, x1 = max(xs[0] - marge, 0), min(xs[-1] + marge + 1, im.shape[1])
-    return im[y0:y1, x0:x1]
+    im = im[y0:y1, x0:x1].copy()
+    fondu = lambda n, a, b: pas(np.arange(n), 0, max(a, 1)) * pas(np.arange(n)[::-1], 0, max(b, 1))
+    k = fondu(y1 - y0, ys[0] - y0, y1 - 1 - ys[-1])[:, None] * fondu(x1 - x0, xs[0] - x0, x1 - 1 - xs[-1])
+    im[..., 3] = np.round(im[..., 3] * k)
+    return im
 
 
 def argile_vues(pieces, cible, taille, angles=(0, 40, 90, 180), W=520, haut=6):
