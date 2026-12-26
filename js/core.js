@@ -7,6 +7,27 @@ const RANK_NAME_F = ['Novice', 'Éveillée', 'Combattante', 'Vétérane', 'Élit
 export const rankName = (r, kind) => (kind === 'f' ? RANK_NAME_F : RANK_NAME)[r];
 export const RANK_COLOR = ['#9aa8cf', '#4fd18b', '#35c9ff', '#6f98ff', '#b57bff', '#ffb52e', '#ff6b86', '#f5e6ff'];
 
+// ---------- Équilibrage : tout se règle ici ----------
+export const REG = {
+  // Dégâts
+  reps: 12, // au-delà, une répétition compte pour moitié
+  corps: 0.7, // part du poids du corps comptée sur les exercices faciles à répéter (pompes, squats) ; tractions et dips comptent en entier
+  sport: { run: 600, bike: 220, swim: 2400, walk: 250, row: 500 }, minute: 40, // par km ; « autre » : par minute
+  // XP
+  serie: 8, parDegats: 120, record: 30, records: 4, plafond: 600, // séance : par série, dégâts / 120, par record (4 au plus), maximum par activité
+  minutes: { walk: 2, other: 3 }, minuteXp: 4, // endurance, par minute
+  quete: 25, queteLibre: 10, bonus: 20, bonusLibre: 10, examen: 250, // queteLibre : à cocher soi-même ; bonus : les trois quêtes du jour
+  // Boss du mois
+  ref: [45e3, 58e3, 72e3, 85e3, 104e3, 124e3, 143e3, 163e3], // dégâts d'un mois attendus par rang, pour un nouveau joueur
+  mois: [0.5, 0.3, 0.2], // poids des 3 derniers mois dans sa performance
+  dur: 1.02, durRang: 0.015, // vie = performance x (1,02 + 0,015 par rang)
+  bas: 0.35, // jamais moins que cette part de la référence du rang
+  bossXp: 300, bossRang: 60, bonusMax: 0.5, // XP, plus par rang, et jusqu'à +50 % si on dépasse sa vie
+  // Raid
+  raidDur: 1.25, min: 0.2, max: 1.5, faible: 1.5, equipe: 2, // part = boss x 1,25 ; minimum pour compter ; plafond par joueur ; bonus de la faiblesse ; joueurs actifs nécessaires
+  raidXp: 1000, raidRang: 150, parJoueur: 0.05, joueurs: 5, // XP, plus par rang, +5 % par joueur au-delà de 2 (5 au plus)
+};
+
 export const MUSCLES = {
   pecs: 'Pectoraux', dos: 'Dos', epaules: 'Épaules', trapezes: 'Trapèzes', biceps: 'Biceps', triceps: 'Triceps',
   avantbras: 'Avant-bras', abdos: 'Abdos', lombaires: 'Lombaires', quadriceps: 'Quadriceps', ischios: 'Ischios',
@@ -16,9 +37,9 @@ export const MUSCLES = {
 const RECOVERY_H = { pecs: 60, dos: 72, quadriceps: 72, ischios: 72, fessiers: 72, lombaires: 72 };
 
 export const SPORTS = {
-  run: { n: 'Course', unit: 'min/km', dmg: 450 }, bike: { n: 'Vélo', unit: 'km/h', dmg: 150 },
-  swim: { n: 'Natation', unit: 'min/100 m', dmg: 1800 }, walk: { n: 'Marche', unit: 'min/km', dmg: 200 },
-  row: { n: 'Rameur', unit: 'min/500 m', dmg: 500 }, other: { n: 'Autre', unit: '', dmg: 0 },
+  run: { n: 'Course', unit: 'min/km' }, bike: { n: 'Vélo', unit: 'km/h' },
+  swim: { n: 'Natation', unit: 'min/100 m' }, walk: { n: 'Marche', unit: 'min/km' },
+  row: { n: 'Rameur', unit: 'min/500 m' }, other: { n: 'Autre', unit: '' },
 };
 
 export const DAY = 864e5;
@@ -49,7 +70,8 @@ export function e1rm(ex, set, bw) {
 }
 export function volumeOf(ex, set, bw) {
   if (ex.t) return (set.r || 0) * (4 + (set.k || 0) * 0.15);
-  return loadOf(ex, set.k, bw) * (ex.d ? 2 : 1) * (set.r || 0);
+  const r = set.r || 0, corps = bw * (ex.b || 0) * (ex.b < 0.9 ? REG.corps : 1);
+  return (corps + (set.k || 0) * (ex.d ? 2 : 1)) * (r > REG.reps ? REG.reps + (r - REG.reps) / 2 : r);
 }
 const LOWER = new Set(['quadriceps', 'ischios', 'fessiers', 'adducteurs', 'mollets', 'lombaires']);
 /** Score 0-120 par rapport au poids du corps ; l'exposant 0,67 évite de favoriser les gabarits légers ou lourds. */
@@ -87,7 +109,7 @@ export function paceText(c) {
 export const ZONES = ['Z1 Récupération', 'Z2 Endurance', 'Z3 Tempo', 'Z4 Seuil', 'Z5 Intensité'];
 export const maxHr = (p, now) => p.hrmax || (p.birth ? Math.round(208 - 0.7 * (new Date(now).getFullYear() - p.birth)) : 0);
 export const zoneOf = (hr, max) => (!hr || !max ? -1 : clamp(Math.floor((hr / max - 0.5) * 10), 0, 4));
-const cardioDmg = (c) => (c.km && SPORTS[c.sport].dmg ? c.km * SPORTS[c.sport].dmg : (c.min || 0) * 40);
+const cardioDmg = (c) => (c.km && REG.sport[c.sport] ? c.km * REG.sport[c.sport] : (c.min || 0) * REG.minute);
 
 // ---------- Bilan complet ----------
 export const levelFromXp = (xp) => Math.floor(Math.pow(Math.max(0, xp) / 250, 1 / 1.5)) + 1;
@@ -97,22 +119,22 @@ export const doneSets = (e) => e.sets.filter((s) => s.done && s.r > 0);
 /** Recalcule tout à partir de l'historique : rien n'est stocké en double, donc rien ne peut se désynchroniser. */
 export function derive(state, exo, now = Date.now()) {
   const p = state.profile, scale = p.scale || p.kind || 'm';
-  const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
+  const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, raidMonth: {}, exams: state.game.exams || [], rank: state.game.rank, days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
   const items = [...state.sessions.map((s) => ({ t: s.start, s })), ...state.cardio.map((c) => ({ t: c.date, c }))].sort((a, b) => a.t - b.t);
   const bws = [...state.measures].filter((m) => m.bw).sort((a, b) => a.date - b.date);
-  let xp = 0, xpRank = 0;
+  let xp = 0, xpRank = 0; D.first = items[0]?.t || 0;
   const lastExam = Math.max(0, ...(state.game.exams || []).map((x) => x.t || 0));
-  const pr = (o) => { D.prs.push(o); return 40; };
+  const pr = (o) => { D.prs.push(o); };
   for (const { t, s, c } of items) {
     const dk = dayKey(t), wk = weekKey(t);
-    let dmg = 0, gain = 0, nset = 0, prs = 0;
+    let dmg = 0, gain = 0, nset = 0, prs = 0, raid = 0; const weak = weakOf(t), hit = (d, k) => { dmg += d; raid += d * (k === weak ? REG.faible : 1); };
     if (s) {
       const bw = s.bw || p.bw || 75;
       for (const e of s.ex) {
         const ex = exo(e.id); if (!ex) continue;
         let top = 0, topSet = null;
         for (const st of doneSets(e)) {
-          nset++; dmg += volumeOf(ex, st, bw);
+          nset++; hit(volumeOf(ex, st, bw), LOWER.has(ex.m[0]) ? 'bas' : 'haut');
           const v = ex.t ? st.r : e1rm(ex, st, bw);
           if (v > top) { top = v; topSet = st; }
         }
@@ -122,35 +144,37 @@ export function derive(state, exo, now = Date.now()) {
         const sc = strengthScore(ex, top, bw, scale);
         if (!b) D.best[e.id] = { v: top, t, k: topSet.k, r: topSet.r, sc };
         else {
-          if (top > b.v * 1.001) { gain += pr({ t, id: e.id, v: top, prev: b.v, k: topSet.k, r: topSet.r, sid: s.id }); prs++; Object.assign(b, { v: top, t, k: topSet.k, r: topSet.r }); }
+          if (top > b.v * 1.001) { pr({ t, id: e.id, v: top, prev: b.v, k: topSet.k, r: topSet.r, sid: s.id }); prs++; Object.assign(b, { v: top, t, k: topSet.k, r: topSet.r }); }
           b.sc = Math.max(b.sc, sc);
         }
       }
-      gain += nset * 8 + dmg / 100;
+      gain = nset * REG.serie + dmg / REG.parDegats;
       D.sets += nset;
     } else {
-      dmg = cardioDmg(c); gain = Math.min(c.min || 0, 240) * 3;
+      hit(cardioDmg(c), 'endu'); gain = Math.min(c.min || 0, 240) * (REG.minutes[c.sport] || REG.minuteXp);
       if (c.km && c.sport in D.km) D.km[c.sport] += c.km;
       const sc = enduranceScore(c, scale), cb = (D.cardioBest[c.sport] ||= { sc: 0, km: 0, n: 0 });
-      if (cb.n && sc > cb.sc * 1.001 && sc) { gain += pr({ t, sport: c.sport, v: sc, prev: cb.sc, cid: c.id, km: c.km, min: c.min }); prs++; }
-      else if (cb.n && c.km > cb.km) { gain += pr({ t, sport: c.sport, dist: 1, v: c.km, prev: cb.km, cid: c.id, km: c.km, min: c.min }); prs++; }
+      if (cb.n && sc > cb.sc * 1.001 && sc) { pr({ t, sport: c.sport, v: sc, prev: cb.sc, cid: c.id, km: c.km, min: c.min }); prs++; }
+      else if (cb.n && c.km > cb.km) { pr({ t, sport: c.sport, dist: 1, v: c.km, prev: cb.km, cid: c.id, km: c.km, min: c.min }); prs++; }
       cb.sc = Math.max(cb.sc, sc); cb.km = Math.max(cb.km, c.km || 0); cb.n++;
     }
-    gain = Math.round(Math.min(gain, 800)); xp += gain; if (t <= lastExam) xpRank += gain;
+    gain = Math.round(Math.min(gain + Math.min(prs, REG.records) * REG.record, REG.plafond)); xp += gain; if (t <= lastExam) xpRank += gain;
     const info = { xp: gain, dmg: Math.round(dmg), sets: nset, prs };
     if (s) D.sess[s.id] = info; else D.card[c.id] = info;
-    D.dmg += dmg; D.dmgMonth[monthKey(t)] = (D.dmgMonth[monthKey(t)] || 0) + dmg;
+    D.dmg += dmg; { const m = monthKey(t); D.dmgMonth[m] = (D.dmgMonth[m] || 0) + dmg; D.raidMonth[m] = (D.raidMonth[m] || 0) + raid; }
     const dd = (D.days[dk] ||= { dmg: 0, xp: 0, sets: 0, n: 0, min: 0, run: 0 });
     dd.dmg += dmg; dd.xp += gain; dd.sets += nset; dd.n++; dd.min += c ? c.min || 0 : s.end ? Math.min(240, (s.end - s.start) / 6e4) : 0; if (c) dd.cardio = (dd.cardio || 0) + (c.min || 0);
     (D.weeks[wk] ||= new Set()).add(dk);
   }
-  for (const [d, q] of Object.entries(state.quests)) { const n = q.q.filter((x) => x.done).length, g = n * 30 + (n === q.q.length && n ? 40 : 0); D.questXp += g; if (lastExam && d <= dayKey(lastExam)) xpRank += g; }
+  for (const [d, q] of Object.entries(state.quests)) { const n = q.q.filter((x) => x.done).length, g = q.q.reduce((a, x) => a + (x.done ? questXp(x) : 0), 0) + (n === q.q.length && n ? questBonus(q) : 0); D.questXp += g; if (lastExam && d <= dayKey(lastExam)) xpRank += g; }
   // Boss mensuels vaincus
-  D.bossWins = Object.keys(D.dmgMonth).filter((m) => D.dmgMonth[m] >= bossHp(D, m, p));
-  xp += D.questXp + D.bossWins.length * 300 + (state.game.exams || []).length * 250;
+  D.bossWins = Object.keys(D.dmgMonth).filter((m) => D.dmgMonth[m] >= bossHp(D, m));
+  D.raidWins = Object.entries(state.raid || {}).filter(([m, r]) => r.won && (D.raidMonth[m] || 0) >= REG.min * raidShare(D, m)).map(([m]) => m);
+  const combat = (ok) => D.bossWins.filter(ok).reduce((a, m) => a + bossXp(D, m), 0) + D.raidWins.filter(ok).reduce((a, m) => a + raidXp(D, m, state.raid[m].n), 0);
+  xp += D.questXp + combat(() => true) + D.exams.length * REG.examen;
   D.xp = Math.round(xp); D.level = levelFromXp(xp);
   // Le corps évolue à chaque rang, puis encore une fois au bout de quelques niveaux dans ce rang
-  if (lastExam) xpRank += D.bossWins.filter((m) => m < monthKey(lastExam)).length * 300 + state.game.exams.length * 250;
+  if (lastExam) xpRank += combat((m) => m < monthKey(lastExam)) + D.exams.length * REG.examen;
   const rk = state.game.rank; D.nextForm = rk < 7 ? levelFromXp(xpRank) + FORM_STEP[rk] : 0; D.plus = rk < 7 && D.level >= D.nextForm;
   D.xpIn = D.xp - xpForLevel(D.level); D.xpNeed = xpForLevel(D.level + 1) - xpForLevel(D.level);
   // Muscles
@@ -221,12 +245,41 @@ export const BOSSES = [
 ];
 const monthIdx = (m) => { const [y, k] = m.split('-').map(Number); return y * 12 + k - 1; };
 export const bossOf = (m) => monthIdx(m) % 4;
-/** Le boss a 10 % de vie de plus que tes dégâts du mois précédent. */
-export function bossHp(D, m, p) {
-  const prev = D.dmgMonth[prevMonth(m)] || 0;
-  return Math.round(Math.max((p.target || 3) * 4 * 3000, prev * 1.1) / 1000) * 1000;
+/** Rang au premier jour du mois : passer un rang en plein combat ne change pas la vie du boss. */
+export function rankAt(D, m) {
+  if (!D.exams.length) return D.rank; const t = parseDay(m + '-01') - DAY / 2, L = [...D.exams].sort((a, b) => a.t - b.t), past = L.filter((x) => x.t < t);
+  return past.length ? past.at(-1).r : Math.max(0, L[0].r - 1);
 }
-export const RAID_HP = 100000; // par participant
+/** Part du mois jouée par quelqu'un qui débute : un premier mois commencé le 20 ne vaut pas un mois plein. */
+const jours = (m) => { const [y, k] = m.split('-').map(Number); return new Date(y, k, 0).getDate(); };
+const firstPart = (D, m) => { const n = jours(m); return Math.max(0.25, (n - new Date(D.first || D.now).getDate() + 1) / n); };
+/** Dégâts mensuels habituels : moyenne pondérée des 3 derniers mois, ou référence du rang pour un nouveau. */
+export function monthRef(D, m) {
+  const f = monthKey(D.first || D.now), ref = REG.ref[rankAt(D, m)]; if (m <= f) return ref * firstPart(D, m);
+  let k = m, sum = 0, w = 0; for (const x of REG.mois) { k = prevMonth(k); if (k < f) break; sum += (x * (D.dmgMonth[k] || 0)) / (k === f ? firstPart(D, k) : 1) * (jours(m) / jours(k)); w += x; }
+  return Math.max(sum / w, ref * REG.bas);
+}
+const mille = (x) => Math.round(x / 1000) * 1000;
+/** La vie du boss suit les habitudes du joueur ; elle grimpe un peu plus vite aux rangs élevés. */
+export const bossHp = (D, m) => mille(monthRef(D, m) * (REG.dur + REG.durRang * rankAt(D, m)));
+export const bossXp = (D, m) => Math.round((REG.bossXp + REG.bossRang * rankAt(D, m)) * (1 + clamp((D.dmgMonth[m] || 0) / bossHp(D, m) - 1, 0, REG.bonusMax)));
+export const questXp = (q) => (q.manual ? REG.queteLibre : REG.quete);
+export const questBonus = (d) => (d.q.every((x) => x.manual) ? REG.bonusLibre : REG.bonus);
+
+// Raid : chaque inscrit apporte une part de vie à son niveau. Il ne compte (vie et dégâts) qu'après en avoir retiré 20 %.
+export const WEAK = { haut: 'Haut du corps', bas: 'Jambes', endu: 'Endurance' };
+/** Faiblesse du boss de raid : change chaque lundi, la même pour tout le monde. */
+export const weakOf = (t) => Object.keys(WEAK)[Math.round(parseDay(weekKey(t)) / (7 * DAY)) % 3];
+export const raidShare = (D, m) => mille(bossHp(D, m) * REG.raidDur);
+export const raidXp = (D, m, n) => Math.round((REG.raidXp + REG.raidRang * rankAt(D, m)) * clamp((D.raidMonth[m] || 0) / raidShare(D, m), 0, REG.max) * (1 + REG.parJoueur * clamp((n || 2) - 2, 0, REG.joueurs)));
+/** Mes lignes de raid pour les amis : [mois, part, dégâts], ce mois-ci et le précédent, qui peut se finir après le 1er. */
+const raidLines = (D, state) => { const m = monthKey(D.now); return [m, prevMonth(m)].filter((k) => state.raid?.[k]).map((k) => [k, raidShare(D, k), Math.round(D.raidMonth[k] || 0)]); };
+export function raidOf(D, state, cards, m) {
+  const line = (c, me) => { const q = c.q?.find((x) => x[0] === m); return q && { n: c.n, me, share: q[1], d: q[2], min: Math.ceil(q[1] * REG.min), on: q[2] >= q[1] * REG.min }; };
+  const L = [line({ n: state.profile.name || 'Toi', q: raidLines(D, state) }, 1), ...cards.map((c) => line(c, 0))].filter(Boolean).sort((a, b) => b.d - a.d), A = L.filter((x) => x.on);
+  const hp = A.reduce((a, x) => a + x.share, 0), dmg = A.reduce((a, x) => a + Math.min(x.d, x.share * REG.max), 0), mine = L.find((x) => x.me);
+  return { L, n: A.length, hp, left: Math.max(0, hp - dmg), mine, won: A.length >= REG.equipe && dmg >= hp && !!mine?.on };
+}
 export function shadow(D, state, exo) {
   const now = D.now, noon = parseDay(dayKey(now)), win = (a, b) => { const o = { sess: 0, dmg: 0, sets: 0, min: 0 }; for (const [k, d] of Object.entries(D.days)) { const age = Math.round((noon - parseDay(k)) / DAY); if (age >= a && age < b) { o.sess++; o.dmg += d.dmg; o.sets += d.sets; o.min += d.cardio || 0; } } return o; };
   const me = win(0, 30), sh = win(30, 60);
@@ -298,7 +351,7 @@ export const FEATS = [
   ['r10', 'Coureur', 'Cours 10 km d\'une traite', (D) => (D.cardioBest.run?.km || 0) >= 10], ['r100', 'Avaleur de bitume', 'Cumule 100 km de course', (D) => D.km.run >= 100],
   ['b100', 'Rouleur', 'Cumule 100 km de vélo', (D) => D.km.bike >= 100], ['sw1', 'Nageur', 'Nage 1 km d\'une traite', (D) => (D.cardioBest.swim?.km || 0) >= 1],
   ['hyb', 'Hybride', '50 de force et 50 d\'endurance', (D) => D.strength >= 50 && D.endurance >= 50],
-  ['boss1', 'Tueur de boss', 'Vaincs un boss mensuel', (D) => D.bossWins.length >= 1], ['boss6', 'Fléau des colosses', 'Vaincs 6 boss mensuels', (D) => D.bossWins.length >= 6],
+  ['boss1', 'Tueur de boss', 'Vaincs un boss mensuel', (D) => D.bossWins.length >= 1], ['boss6', 'Fléau des colosses', 'Vaincs 6 boss mensuels', (D) => D.bossWins.length >= 6], ['raid1', 'Frères d\'armes', 'Gagne un raid entre amis', (D) => D.raidWins.length >= 1],
   ['rC', 'Rang C', 'Atteins le rang C', (D, s) => s.game.rank >= 2], ['rA', 'Rang A', 'Atteins le rang A', (D, s) => s.game.rank >= 4], ['rS', 'Rang S', 'Atteins le rang S', (D, s) => s.game.rank >= 5],
 ].map(([id, n, d, f]) => ({ id, n, d, f }));
 export const featsOf = (D, state) => { D.n = state.sessions.length + state.cardio.length; return FEATS.filter((f) => f.f(D, state)).map((f) => f.id); };
@@ -315,14 +368,14 @@ export function leagueScore(D) {
 /** Seules ces données sont partagées avec les amis : ni poids, ni séances, ni mensurations. */
 export function publicCard(state, D) {
   const l = leagueScore(D), m = monthKey(D.now);
-  return { v: 1, i: state.profile.pid, n: (state.profile.name || 'Anonyme').slice(0, 20), k: state.profile.kind, r: state.game.rank, l: D.level, b: state.profile.start === 2 ? 2 : 1, f: D.plus ? 1 : 0, t: state.profile.title || '', s: [l.base, l.prog, l.reg], w: D.streak, m, d: Math.round(D.dmgMonth[m] || 0), at: D.now };
+  return { v: 1, i: state.profile.pid, n: (state.profile.name || 'Anonyme').slice(0, 20), k: state.profile.kind, r: state.game.rank, l: D.level, b: state.profile.start === 2 ? 2 : 1, f: D.plus ? 1 : 0, t: state.profile.title || '', s: [l.base, l.prog, l.reg], w: D.streak, m, d: Math.round(D.dmgMonth[m] || 0), q: raidLines(D, state), at: D.now };
 }
 /** Les cartes viennent d'autres personnes : on n'accepte que des types et des bornes connus. */
 export function cleanCard(c) {
   if (!c || typeof c !== 'object' || c.v !== 1 || !/^[a-z0-9]{6,24}$/.test(c.i)) return null;
   const num = (x, max) => (Number.isFinite(x) ? clamp(Math.round(x), 0, max) : 0);
   const s = Array.isArray(c.s) ? c.s : [];
-  return { v: 1, i: c.i, n: String(c.n || 'Anonyme').slice(0, 20), k: c.k === 'f' ? 'f' : 'm', r: num(c.r, 7), l: num(c.l, 999), b: c.b === 2 ? 2 : 1, f: c.f === 1 ? 1 : 0, t: FEATS.some((f) => f.id === c.t) ? c.t : '', s: [num(s[0], 400), num(s[1], 300), num(s[2], 300)], w: num(c.w, 999), m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', d: num(c.d, 1e8), at: num(c.at, 4e12) };
+  return { v: 1, i: c.i, n: String(c.n || 'Anonyme').slice(0, 20), k: c.k === 'f' ? 'f' : 'm', r: num(c.r, 7), l: num(c.l, 999), b: c.b === 2 ? 2 : 1, f: c.f === 1 ? 1 : 0, t: FEATS.some((f) => f.id === c.t) ? c.t : '', s: [num(s[0], 400), num(s[1], 300), num(s[2], 300)], w: num(c.w, 999), m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', d: num(c.d, 1e8), q: (Array.isArray(c.q) ? c.q : []).filter((x) => Array.isArray(x) && /^\d{4}-\d\d$/.test(x[0])).slice(0, 2).map((x) => [x[0], Math.max(1e4, num(x[1], 3e6)), num(x[2], 1e8)]), at: num(c.at, 4e12) };
 }
 
 // ---------- Programmes ----------
@@ -352,4 +405,4 @@ export const PROGRAMS = [
 ];
 
 const newPid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('');
-export const emptyState = () => ({ v: 1, profile: { name: '', kind: 'm', start: 0, scale: 'm', bw: 75, target: 3, rest: 120, title: '', birth: 0, hrmax: 0, on: false, pid: newPid() }, sessions: [], cardio: [], routines: [], plan: {}, custom: [], measures: [], quests: {}, game: { rank: 0, exams: [], seen: [], trial: null }, friends: [], active: null, del: {}, zero: 0, upd: 0 });
+export const emptyState = () => ({ v: 1, profile: { name: '', kind: 'm', start: 0, scale: 'm', bw: 75, target: 3, rest: 120, title: '', birth: 0, hrmax: 0, on: false, pid: newPid() }, sessions: [], cardio: [], routines: [], plan: {}, custom: [], measures: [], quests: {}, game: { rank: 0, exams: [], seen: [], trial: null }, friends: [], raid: {}, active: null, del: {}, zero: 0, upd: 0 });

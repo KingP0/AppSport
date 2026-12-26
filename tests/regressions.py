@@ -13,7 +13,7 @@ def gh(route):
     if mode.get('status') and (mode.get('sauf')!=q.headers.get('authorization')):return route.fulfill(status=mode['status'],headers=H,json={})
     if mode.get('lecture') and q.method!='GET':return route.fulfill(status=403,headers=H,json={})
     p=q.url.split('api.github.com')[1].split('?')[0]
-    if q.method=='GET' and p=='/gists':return route.fulfill(headers=H,json=[{'id':i,'files':{f:{} for f in g['files']},'owner':{'login':'x'},'updated_at':'2026-12-26T10:00:00Z'} for i,g in G.items()])
+    if q.method=='GET' and p=='/gists':return route.fulfill(headers=H,json=[] if mode.get('compte neuf') else [{'id':i,'files':{f:{} for f in g['files']},'owner':{'login':'x'},'updated_at':'2026-12-26T10:00:00Z'} for i,g in G.items()])
     if p.endswith('/comments'):
         g=G.get(p.split('/')[2]);
         if not g:return route.fulfill(status=404,headers=H,json={})
@@ -111,7 +111,7 @@ with sync_playwright() as p:
         global G
         pg=phone();pg.evaluate("async([n,i])=>{const D=await import('./js/store.js');const s=await D.get('state');s.profile.name=n;s.profile.pid=i;s.friends=[];await D.set('state',s)}",[nom,pid]);go(pg,'qg');pg.reload();pg.wait_for_selector('.splash')
         if sauve:
-            autres=dict(G);G.clear();sync(pg);pg.wait_for_timeout(300);G.update(autres)
+            mode['compte neuf']=1;sync(pg);pg.wait_for_timeout(300);mode.pop('compte neuf',0)
         return pg
     G.clear();mode.clear();seq[0]=1000
     noms=lambda pg:sorted(f['card']['n'] for f in st(pg)['friends']);code=lambda pg:pg.evaluate("import('./js/sync.js').then(y=>y.liveCode())")
@@ -123,7 +123,18 @@ with sync_playwright() as p:
     ajoute(b1,code(a));until(b1,"/prochaine ouverture/.test(document.querySelector('#toast').textContent)");rouvre(a);assert noms(a)==['Bruno'];ok('ami rajouté : il revient')
     mode['login']='pirate';d=joueur('Dora','doradorado');ajoute(d,code(a));d.wait_for_timeout(600);mode.clear();rouvre(a);assert noms(a)==['Bruno'];ok('carte déposée par un autre compte : refusée')
     mode['muet']=1;d=joueur('Emma','emmaemmaem');ajoute(d,code(b1));d.wait_for_selector('.sheet [data-a=sharecode]');assert '#ami=G.' in d.locator('.sheet [data-a=sharecode]').get_attribute('data-x');ferme(d);mode.clear();rouvre(d);rouvre(b1);assert noms(b1)==['Alice','Emma'];ok('GitHub refuse : lien à renvoyer, puis nouvel essai à l\'ouverture')
-    d=joueur('Fred','fredfredfr',False);ajoute(d,code(b1));d.wait_for_selector('.sheet [data-a=sharecode]');assert 'un seul ajout suffit' in d.locator('.sheet').inner_text() and noms(d)==['Bruno'];ferme(d);autres=dict(G);G.clear();sync(d);G.update(autres);d.wait_for_timeout(2500);rouvre(b1);assert 'Fred' in noms(b1);ok('ami sans sauvegarde : ajouté en retour dès qu\'il l\'active')
+    d=joueur('Fred','fredfredfr',False);ajoute(d,code(b1));d.wait_for_selector('.sheet [data-a=sharecode]');assert 'un seul ajout suffit' in d.locator('.sheet').inner_text() and noms(d)==['Bruno'];ferme(d);mode['compte neuf']=1;sync(d);mode.pop('compte neuf',0);d.wait_for_timeout(2500);rouvre(b1);assert 'Fred' in noms(b1);ok('ami sans sauvegarde : ajouté en retour dès qu\'il l\'active')
     go(b1,'profil');assert 'Crédits' not in b1.locator('#app').inner_text()
+    # --- raid : inscription, minimum, victoire commune
+    G.clear();mode.clear();a=joueur('Alice','alicealice');b1=joueur('Bruno','brunobruno');d=joueur('Dora','doradorado')
+    raid=lambda pg:pg.evaluate("async()=>{const D=await import('./js/store.js'),C=await import('./js/core.js');const s=await D.get('state'),e=await(await fetch('data/exercises.json')).json(),m=Object.fromEntries(e.map(x=>[x.id,x]));const k=C.monthKey(Date.now()),d=C.derive(s,i=>m[i]);return {r:s.raid[k]||null,share:C.raidShare(d,k),dmg:d.raidMonth[k]||0,xp:d.xp}}")
+    def combats(pg):rouvre(pg);go(pg,'arene');pg.click('[data-x=combats]');pg.wait_for_timeout(500);return pg.locator('.boss').last.inner_text()
+    ajoute(b1,code(a));b1.wait_for_timeout(500);ajoute(d,code(a));d.wait_for_timeout(500);rouvre(a);assert noms(a)==['Bruno','Dora'];t=combats(a);assert "M'inscrire" in t and "Personne n'est inscrit" in t
+    for x in(a,b1):combats(x);x.click('[data-a=joinraid]');x.wait_for_timeout(700);assert raid(x)['r']['in'] and not x.locator('[data-a=joinraid]').count()
+    t=combats(a);assert 'Bruno' in t and 'Dora' not in t and '2 joueurs actifs' in t;ok('raid : inscription visible chez l\'ami, un ami non inscrit ne compte pas')
+    x0=raid(a)['xp'];part=raid(a);plus=int(part['share']/600)
+    for x in(a,b1):
+        x.evaluate("async(km)=>{const D=await import('./js/store.js');const s=await D.get('state');for(let i=0;i<4;i++)s.cardio.push({id:'gros'+i,date:Date.now()-1000*i,sport:'run',km:km/4,min:km*1.5,hr:0});s.upd=Date.now();await D.set('state',s)}",plus);rouvre(x)
+    t=combats(a);assert raid(a)['r'].get('won') and 'Vaincu ensemble' in t;t=combats(b1);assert 'Vaincu ensemble' in t;assert raid(a)['xp']-x0>1000;ok('raid gagné à deux, chacun reçoit son XP');zero(a);assert not raid(a)['r'];ok('remise à zéro : le raid aussi')
     b.close()
 print('TOUT EST BON')
