@@ -122,10 +122,20 @@ export function push(state, card, secret) {
 // ---------- Amis ----------
 export const snapCode = (card) => 'S.' + url64(te.encode(JSON.stringify(card)));
 export const liveCode = () => (cfg?.card ? 'G.' + cfg.card : null);
+// Ajout réciproque sans serveur : celui qui ajoute dépose son code en commentaire sur la carte de l'autre, qui le lit à l'ouverture.
+const MOT = 'AppSport : ajoute-moi à ton classement. ';
+export const tell = (code) => gh(`/gists/${code.slice(2)}/comments`, { method: 'POST', body: JSON.stringify({ body: MOT + liveCode() }) });
+/** Codes déposés sur ma carte depuis la dernière lecture : [{ code, at, login }]. seen(at) marque ce qui est traité. */
+export async function invites() {
+  if (!cfg?.card) return []; const out = [];
+  for (let p = 1; p <= 5; p++) { const a = await gh(`/gists/${cfg.card}/comments?per_page=100&page=${p}`); for (const c of a) { const at = Date.parse(c.created_at), m = String(c.body || '').match(/\bG\.[0-9a-f]{20,40}\b/); if (m && at > (cfg.inv || 0) && m[0] !== liveCode()) out.push({ code: m[0], at, login: c.user?.login }); } if (a.length < 100) break; }
+  return out.sort((x, y) => x.at - y.at).slice(-30);
+}
+export const seen = async (at) => { if (cfg) { cfg.inv = at; await set('sync', cfg); } };
 /** Lit un code ami : « G. » se met à jour tout seul, « S. » est une photo figée des scores. */
-export async function readFriend(code) {
+export async function readFriend(code, login) {
   code = code.trim(); const m = code.match(/ami=([\w.-]+)/); if (m) code = m[1];
-  if (/^G\.[0-9a-f]{20,40}$/.test(code)) { const c = cleanCard(await readFile(await gh('/gists/' + code.slice(2)), F_CARD)); if (c) return { code, card: c, at: Date.now() }; }
+  if (/^G\.[0-9a-f]{20,40}$/.test(code)) { const g = await gh('/gists/' + code.slice(2)), c = cleanCard(await readFile(g, F_CARD)); if (login && g.owner?.login !== login) throw Object.assign(new Error('Cette carte n\'est pas à cette personne.'), { nf: 1 }); if (c) return { code, card: c, at: Date.now() }; }
   if (/^S\.[\w-]{20,900}$/.test(code)) { try { const c = cleanCard(JSON.parse(td.decode(unurl(code.slice(2))))); if (c) return { code, card: c, at: c.at }; } catch { /* code illisible */ } }
   throw new Error('Ce code ami n\'est pas valide. Demande à ton ami de te le renvoyer.');
 }

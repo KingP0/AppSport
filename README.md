@@ -6,7 +6,7 @@ App de sport gratuite, sans serveur, pour iPhone et Android : séances, programm
 Settings → Pages → Source « Deploy from a branch » → `main` / `(root)`. L'adresse sera `https://kingp0.github.io/AppSport/`.
 
 ## Vie privée
-Ce dépôt ne contient que le code. Les données restent sur le téléphone. La sauvegarde optionnelle est chiffrée sur l'appareil (AES-256-GCM, clé dérivée d'un secret par PBKDF2, 600 000 tours), puis envoyée dans un Gist secret du compte GitHub de chaque joueur. La carte de classement n'est pas chiffrée : pseudo, personnage, rang, niveau, titre, série, points et dégâts du mois.
+Ce dépôt ne contient que le code. Les données restent sur le téléphone. La sauvegarde optionnelle est chiffrée sur l'appareil (AES-256-GCM, clé dérivée d'un secret par PBKDF2, 600 000 tours), puis envoyée dans un Gist secret du compte GitHub de chaque joueur. La carte de classement n'est pas chiffrée : pseudo, personnage, rang, niveau, titre, série, points et dégâts du mois. Quand quelqu'un ajoute un ami, son app dépose son code ami en commentaire sur la carte de celui-ci, pour que l'ajout marche dans les deux sens. Les amis peuvent donc voir le nom de compte GitHub l'un de l'autre.
 
 Ne mets jamais de jeton, de clé de secours, de phrase secrète ni de fichier exporté dans ce dépôt ou dans une fiche.
 

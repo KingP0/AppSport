@@ -14,6 +14,13 @@ def gh(route):
     if mode.get('lecture') and q.method!='GET':return route.fulfill(status=403,headers=H,json={})
     p=q.url.split('api.github.com')[1].split('?')[0]
     if q.method=='GET' and p=='/gists':return route.fulfill(headers=H,json=[{'id':i,'files':{f:{} for f in g['files']},'owner':{'login':'x'},'updated_at':'2026-12-26T10:00:00Z'} for i,g in G.items()])
+    if p.endswith('/comments'):
+        g=G.get(p.split('/')[2]);
+        if not g:return route.fulfill(status=404,headers=H,json={})
+        if q.method=='POST':
+            if mode.get('muet'):return route.fulfill(status=403,headers=H,json={})
+            g.setdefault('com',[]).append({'body':json.loads(q.post_data)['body'],'created_at':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'user':{'login':mode.get('login','x')}});return route.fulfill(status=201,headers=H,json={})
+        return route.fulfill(headers=H,json=g.get('com',[]))
     i=p.split('/')[-1]
     if q.method in('POST','PATCH'):
         b=json.loads(q.post_data);sent.append(q.post_data)
@@ -24,7 +31,7 @@ def gh(route):
         seq[0]+=1;G[i]['files'].update(b['files']);G[i]['v']=str(seq[0]);time.sleep(mode.get('lent',0))
     if i not in G:return route.fulfill(status=404,headers=H,json={})
     if q.method=='DELETE':del G[i];return route.fulfill(status=204,headers=H)
-    route.fulfill(headers=H,json={'id':i,'files':{k:{'content':v['content'],'truncated':False} for k,v in G[i]['files'].items()},'history':[{'version':G[i]['v']}]})
+    route.fulfill(headers=H,json={'id':i,'owner':{'login':'x'},'files':{k:{'content':v['content'],'truncated':False} for k,v in G[i]['files'].items()},'history':[{'version':G[i]['v']}]})
 def until(pg,js,t=9000):
     for _ in range(t//100):
         if pg.evaluate(js):return
@@ -99,5 +106,24 @@ with sync_playwright() as p:
     G.clear();mode['lecture']=1;d=phone();go(d,'profil');d.click('[data-a=syncform]');d.fill('[name=token]',JETON);d.click('.sheet .bt.p');until(d,"document.querySelector('#toast').textContent.includes('droit')");assert d.locator('.sheet').count() and not d.evaluate("import('./js/sync.js').then(y=>y.status().on)");mode.clear();ok('jeton sans le bon droit : refusé tout de suite')
     d.fill('[name=token]',JETON);d.click('.sheet .bt.p');d.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);k5=cle(d);ferme(d);e=phone(False);e.evaluate("k=>{Object.defineProperty(navigator,'credentials',{value:{get:async()=>({password:k}),store:async()=>{}},configurable:true})}",k5);e.click('[data-a=restore]');e.wait_for_selector('.splash',timeout=9000);assert len(st(e)['sessions'])==n;ok('clé prise dans les mots de passe : un seul geste')
     go(d,'profil');d.click('[data-a=askwipe]');d.click('[data-a=wipeall]');d.wait_for_selector('[data-a=restore]',timeout=9000);assert not G and not st(d);ok('tout effacer, sauvegarde comprise')
+    # --- ajout d'ami dans les deux sens
+    def joueur(nom,pid,sauve=True):
+        global G
+        pg=phone();pg.evaluate("async([n,i])=>{const D=await import('./js/store.js');const s=await D.get('state');s.profile.name=n;s.profile.pid=i;s.friends=[];await D.set('state',s)}",[nom,pid]);go(pg,'qg');pg.reload();pg.wait_for_selector('.splash')
+        if sauve:
+            autres=dict(G);G.clear();sync(pg);pg.wait_for_timeout(300);G.update(autres)
+        return pg
+    G.clear();mode.clear();seq[0]=1000
+    noms=lambda pg:sorted(f['card']['n'] for f in st(pg)['friends']);code=lambda pg:pg.evaluate("import('./js/sync.js').then(y=>y.liveCode())")
+    def ajoute(pg,c_):go(pg,'arene');pg.click('[data-x=amis]');pg.click('[data-a=addfriend]');pg.fill('[name=code]',c_);pg.click('.sheet .bt.p')
+    def rouvre(pg):go(pg,'qg');pg.reload();pg.wait_for_selector('.splash');pg.wait_for_timeout(1200)
+    a=joueur('Alice','alicealice');b1=joueur('Bruno','brunobruno');assert code(a)!=code(b1);ajoute(b1,code(a));until(b1,"/prochaine ouverture/.test(document.querySelector('#toast').textContent)");assert noms(b1)==['Alice'] and noms(a)==[];rouvre(a);assert noms(a)==['Bruno'] and "t'a ajouté" in a.locator('#toast').inner_text();rouvre(a);assert noms(a)==['Bruno'];ok('un seul ajout suffit, les deux sont amis')
+    n0=sum(len(g.get('com',[])) for g in G.values());rouvre(b1);rouvre(a);assert sum(len(g.get('com',[])) for g in G.values())==n0;ok('pas de message en boucle')
+    a.wait_for_timeout(1100);go(a,'arene');a.click('[data-x=amis]');a.click('[data-a=friend]');a.click('[data-a=unfriend]');rouvre(a);rouvre(b1);rouvre(a);assert noms(a)==[];ok('ami retiré : il ne revient pas tout seul');a.wait_for_timeout(1100)
+    ajoute(b1,code(a));until(b1,"/prochaine ouverture/.test(document.querySelector('#toast').textContent)");rouvre(a);assert noms(a)==['Bruno'];ok('ami rajouté : il revient')
+    mode['login']='pirate';d=joueur('Dora','doradorado');ajoute(d,code(a));d.wait_for_timeout(600);mode.clear();rouvre(a);assert noms(a)==['Bruno'];ok('carte déposée par un autre compte : refusée')
+    mode['muet']=1;d=joueur('Emma','emmaemmaem');ajoute(d,code(b1));d.wait_for_selector('.sheet [data-a=sharecode]');assert '#ami=G.' in d.locator('.sheet [data-a=sharecode]').get_attribute('data-x');ferme(d);mode.clear();rouvre(d);rouvre(b1);assert noms(b1)==['Alice','Emma'];ok('GitHub refuse : lien à renvoyer, puis nouvel essai à l\'ouverture')
+    d=joueur('Fred','fredfredfr',False);ajoute(d,code(b1));d.wait_for_selector('.sheet [data-a=sharecode]');assert 'un seul ajout suffit' in d.locator('.sheet').inner_text() and noms(d)==['Bruno'];ferme(d);autres=dict(G);G.clear();sync(d);G.update(autres);d.wait_for_timeout(2500);rouvre(b1);assert 'Fred' in noms(b1);ok('ami sans sauvegarde : ajouté en retour dès qu\'il l\'active')
+    go(b1,'profil');assert 'Crédits' not in b1.locator('#app').inner_text()
     b.close()
 print('TOUT EST BON')

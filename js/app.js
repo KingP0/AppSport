@@ -6,7 +6,7 @@ import { aura, stopAura, bodyMap, muscleMap, lineChart, barChart } from './art.j
 import { FIG } from './heros.js';
 import { $, esc, fr, big, date, uid, parse, mmss, toast, sheet, closeLayer, ask, I } from './ui.js';
 
-const VERSION = '1.3.0', REPO = 'https://github.com/KingP0/AppSport';
+const VERSION = '1.4.0', REPO = 'https://github.com/KingP0/AppSport';
 let S = C.emptyState(), D, EX = [], exMap = new Map(), pick = null, installEvt = null, lastRoute = '', editing = null;
 const ui = { prog: 'vue', arena: 'rang', map: 'rec', muscle: null, bio: { q: '', m: '', e: '', all: false, n: 40 }, cal: C.monthKey(Date.now()) };
 const errors = [];
@@ -232,7 +232,7 @@ function vProfile() {
   ${zones()}
   ${win(`<h2>Repartir de zéro</h2><p class="mut">Efface tes séances, records, XP et rang, dans l'app et dans la sauvegarde. Ton profil, ton programme et tes amis restent.</p><button class="bt" data-a="askreset">Remettre mes stats à zéro</button><button class="lk red" data-a="askwipe">Tout effacer de ce téléphone</button>`)}
   ${win(`<h2>Un bug, une idée ?</h2><p class="mut">Ouvre une fiche GitHub déjà remplie avec ton écran et ton téléphone. Elle est publique : n'y mets rien de personnel.</p><button class="bt" data-a="bug">Signaler un bug</button><button class="lk" data-a="idea">Proposer une idée</button>`)}
-  <p class="mut sm">Version ${VERSION}</p><details><summary class="lk">Crédits</summary><p class="mut sm" style="margin-top:8px">Exercices et photos : free-exercise-db, domaine public.<br>Carte des muscles : contours simplifiés d'après <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC Attribution 4.0 International</a>.<br>Personnages : dessinés à partir de modèles 3D libres de droits de Quaternius et VRoid (CC0).<br>Boss, redessinés et modifiés d'après des modèles 3D existants : Ignar d'après <a href="https://sketchfab.com/3d-models/mountain-dragon-0a0665396f634b0e9d0872720087f52c" target="_blank" rel="noopener">Mountain Dragon</a> d'Alexey Zaika (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>) ; Roghal d'après Forest Monster de CDmir (CC0) ; Givrax et Umbrok d'après le Dragoon (RXMT, Khaos, Enneract, Viech, gavlig) et le Tyrant (DandoomBuggy, Gregstein, gavlig) du jeu libre <a href="https://unvanquished.net" target="_blank" rel="noopener">Unvanquished</a>, images sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p></details>`;
+  <p class="mut sm">Version ${VERSION}</p>`;
 }
 function zones() { const m = C.maxHr(S.profile, Date.now()); return m ? win(`<h2>Zones cardio</h2>${C.ZONES.map((z, i) => `<div class="row"><span class="g">${z}</span><b>${Math.round(m * (0.5 + i / 10))} à ${Math.round(m * (0.6 + i / 10))}</b></div>`).join('')}<p class="mut sm">Estimation à partir d'un cardio max de ${m} bpm${S.profile.hrmax ? '' : ' (calculé avec ton âge, indique ta vraie valeur si tu la connais)'}.</p>`) : ''; }
 /** Boutons à choix unique : un seul enfoncé dans le groupe. */
@@ -338,9 +338,9 @@ const A = {
   title: (x) => { S.profile.title = S.profile.title === x ? '' : x; save(); render(); },
   shareweek: () => { const a = weekStats(0); share(`Ma semaine sur AppSport : ${a.n} jours actifs, ${big(a.dmg)} dégâts, ${a.prs} record${a.prs > 1 ? 's' : ''}. Rang ${C.RANKS[S.game.rank]}, niveau ${D.level}.`); },
   addfriend: () => sheet('Ajouter un ami', '<form data-f="friend"><p>Colle le lien ou le code que ton ami t\'a envoyé.</p><label>Code ami<textarea name="code" rows="3" required autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label><button class="bt p">Ajouter au classement</button></form>'),
-  mycode: async () => { const live = Sync.liveCode(), code = live || Sync.snapCode(C.publicCard(S, D)), url = location.origin + location.pathname + '#ami=' + code; let qr = ''; try { const { default: q } = await import('../vendor/qrcode.mjs'); const c = q(0, 'L'); c.addData(url); c.make(); qr = `<div class="qr">${c.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>`; } catch { /* le lien suffit */ } sheet('Mon code ami', `${qr}<p>${live ? 'Ton score se met à jour tout seul chez tes amis.' : 'Ce code est une photo de tes scores d\'aujourd\'hui. Pour qu\'ils se mettent à jour tout seuls, active la sauvegarde automatique dans ton profil.'}</p><button class="bt p" data-a="sharecode" data-x="${esc(url)}">Envoyer le lien</button><button class="bt" data-a="copycode" data-x="${esc(code)}">Copier le code</button>`); },
+  mycode: async () => { const live = Sync.liveCode(), url = myLink(), code = url.split('#ami=')[1]; let qr = ''; try { const { default: q } = await import('../vendor/qrcode.mjs'); const c = q(0, 'L'); c.addData(url); c.make(); qr = `<div class="qr">${c.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>`; } catch { /* le lien suffit */ } sheet('Mon code ami', `${qr}<p>${live ? 'Ton ami ouvre ce lien, et vous êtes ajoutés tous les deux. Les scores se mettent à jour tout seuls.' : 'Ce code est une photo de tes scores d\'aujourd\'hui. Pour qu\'ils se mettent à jour tout seuls, active la sauvegarde automatique dans ton profil.'}</p><button class="bt p" data-a="sharecode" data-x="${esc(url)}">Envoyer le lien</button><button class="bt" data-a="copycode" data-x="${esc(code)}">Copier le code</button>`); },
   sharecode: (x) => share('Affronte-moi sur AppSport !', x), copycode: (x) => copy(x), refresh: () => refresh(1),
-  friend: (x) => { const f = S.friends.find((q) => q.code === x), c = C.cleanCard(f.card); editing = x; sheet(c.n, `<div class="st"><div><b class="num">${c.s[0]}</b><span>niveau / 400</span></div><div><b class="num">${c.s[1]}</b><span>progrès / 300</span></div><div><b class="num">${c.s[2]}</b><span>régularité / 300</span></div></div><p>Rang ${C.RANKS[c.r]}, niveau ${c.l}, ${c.w} semaine${c.w > 1 ? 's' : ''} d'affilée</p><button class="lk red" data-a="unfriend">Retirer du classement</button>`); }, unfriend: () => { tomb('f' + S.friends.find((f) => f.code === editing).card.i); S.friends = S.friends.filter((f) => f.code !== editing); save(); closeLayer(); render(); },
+  friend: (x) => { const f = S.friends.find((q) => q.code === x), c = C.cleanCard(f.card); editing = x; sheet(c.n, `<div class="st"><div><b class="num">${c.s[0]}</b><span>niveau / 400</span></div><div><b class="num">${c.s[1]}</b><span>progrès / 300</span></div><div><b class="num">${c.s[2]}</b><span>régularité / 300</span></div></div><p>Rang ${C.RANKS[c.r]}, niveau ${c.l}, ${c.w} semaine${c.w > 1 ? 's' : ''} d'affilée</p><button class="lk red" data-a="unfriend">Retirer du classement</button>`); }, unfriend: () => { tomb(editing); tomb('f' + S.friends.find((f) => f.code === editing).card.i); S.friends = S.friends.filter((f) => f.code !== editing); save(); closeLayer(); render(); },
   syncform: () => { const on = Sync.status().on; jetonSheet(on ? 'Nouveau jeton GitHub' : 'Sauvegarde automatique', on ? 'Tes données ne bougent pas, il faut juste remplacer le jeton.' : 'Il te faut un compte sur github.com, gratuit. Ensuite, tout se fait tout seul.', on ? 'Remplacer le jeton' : 'Activer la sauvegarde'); },
   paste: async (x, el) => { const f = el.closest('form'), i = $('input', f); let t = ''; try { t = (await navigator.clipboard.readText()).trim(); } catch { /* refusé, ou navigateur sans presse-papiers */ } if (!t) { i.focus(); return toast('Appuie longtemps dans la case, puis touche Coller.'); } i.value = t; f.requestSubmit(); },
   restore: async () => { const k = await Sync.recall(); if (k) { toast('Clé trouvée. Récupération…'); try { return await join(k); } catch (e) { toast(e.message, 1); } } sheet('Retrouver ma sauvegarde', `<form data-f="sync"><label>Clé de secours${coller('Commence par AppSport1')}</label><button class="bt p">Retrouver mes données</button></form><details><summary class="lk">Je n'ai pas de clé</summary><p style="margin:8px 0">Il te faut un nouveau jeton GitHub et ta phrase secrète.</p><ol><li><a href="${Sync.TOKEN_URL}" target="_blank" rel="noopener">Ouvre cette page GitHub</a>, déjà remplie. En bas, touche <b>Generate token</b>, puis copie le jeton.</li><li>Colle-le dans la case au-dessus. Ta phrase secrète te sera demandée ensuite.</li></ol></details>`); },
@@ -372,15 +372,39 @@ async function join(text, pass, neuf) {
   let r; try { r = await Sync.connect(k.token, pass || k.secret || connu, S, neuf); } catch (e) {
     if (e.auth && k.secret) { connu = k.secret; return jetonSheet('Jeton expiré', 'Ta clé est bonne, mais son jeton GitHub a expiré. Crées-en un nouveau : la clé fait le reste.', 'Retrouver mes données'); }
     if (e.bad && connu && !k.secret && !pass) connu = ''; else if (!e.need) throw e; jeton = text; return sheet('Sauvegarde trouvée', `<p>Ton GitHub contient déjà une sauvegarde AppSport${e.at ? ` du ${date(e.at, { day: 'numeric', month: 'long' })}` : ''}. Entre ta phrase secrète pour l'ouvrir.</p><form data-f="pass"><label>Phrase secrète, ou clé de secours<input name="pass" type="password" required autocomplete="current-password"></label><button class="bt p">Retrouver mes données</button></form><button class="lk red" data-a="askneuf">Je ne l'ai plus : repartir d'une nouvelle sauvegarde</button>`); }
-  jeton = connu = ''; S = r.state; await DB.set('state', S); rebuild();
+  jeton = connu = ''; S = r.state; setTimeout(meet, 1500); await DB.set('state', S); rebuild();
   if (S.profile.on && !(await backup()) && Sync.status().auth) { const m = Sync.status().err; await Sync.disconnect(); throw new Error(m); } // jeton sans le bon droit : on ne laisse pas une sauvegarde qui ne partira jamais
   if (k.secret && r.found) await Sync.markKept(); closeLayer(); lastRoute = ''; render();
   if (!S.profile.on) return toast(`${neuf ? 'Nouvelle sauvegarde prête' : 'Aucune sauvegarde sur ce compte'}. Crée ton profil, elle partira toute seule.`);
   const n = `${r.n} activité${r.n > 1 ? 's' : ''}`; if (Sync.status().kept) toast(`Données retrouvées : ${n}`); else keySheet(r.found ? 'Données retrouvées' : 'Sauvegarde activée', `<p>${r.found ? `${n} sur ce téléphone.` : 'C\'est fait : chaque séance sera copiée toute seule.'}</p>`);
 }
 let refreshing = 0;
-async function refresh(loud) { if (Date.now() - refreshing < (loud ? 3000 : 6e4)) return; refreshing = Date.now(); let bad = 0; for (const f of S.friends) if (f.code.startsWith('G.')) { try { Object.assign(f, await Sync.readFriend(f.code)); } catch (e) { bad = e.message; } } DB.set('state', S); if (lastRoute === 'arene' && !$('#layer').firstChild) render(); if (loud) toast(bad || 'Classement à jour', !!bad); }
-async function addFriend(code) { const f = await Sync.readFriend(code); if (f.code === Sync.liveCode() || f.card.i === S.profile.pid) throw new Error('C\'est ton propre code.'); S.friends = S.friends.filter((x) => x.card.i !== f.card.i); S.friends.push(touch(f)); save(); ui.arena = 'amis'; toast(`${f.card.n} rejoint ton classement`); A.go('arene'); }
+async function refresh(loud) { if (Date.now() - refreshing < (loud ? 3000 : 6e4)) return; refreshing = Date.now(); let bad = 0; for (const f of S.friends) if (f.code.startsWith('G.')) { try { Object.assign(f, await Sync.readFriend(f.code)); } catch (e) { bad = e.message; } } DB.set('state', S); const n = await meet(); if (lastRoute === 'arene' && !$('#layer').firstChild) render(); if (loud && !n) toast(bad || 'Classement à jour', !!bad); }
+/** Ajout réciproque : prend les amis qui m'ont ajouté, puis prévient ceux qui ne le savent pas encore (dit = 0). Renvoie le nombre de nouveaux. */
+let meeting = null, met = 0;
+const meet = () => (met = Date.now(), meeting ||= doMeet().catch(() => 0).finally(() => { meeting = null; }));
+async function doMeet() {
+  if (!Sync.liveCode()) return 0; const news = [];
+  for (const x of await Sync.invites()) {
+    const had = S.friends.find((f) => f.code === x.code); if (had) had.dit = x.at;
+    else if (!(S.del[x.code] >= x.at)) try {
+      const f = await Sync.readFriend(x.code, x.login), i = f.card.i, old = S.friends.find((q) => q.card.i === i);
+      if (i !== S.profile.pid && !(S.del['f' + i] >= x.at)) { S.friends = S.friends.filter((q) => q.card.i !== i); S.friends.push(touch({ ...f, dit: x.at })); if (!old) news.push(f.card.n); }
+    } catch (e) { if (!e.nf) break; } // réseau coupé : on reprendra ici
+    await Sync.seen(x.at);
+  }
+  let told = 0; for (const f of S.friends) if (f.dit === 0 && f.code.startsWith('G.')) try { await Sync.tell(f.code); f.dit = Date.now(); told = 1; } catch (e) { if (e.net) break; }
+  if (news.length) { save(); if (['arene', 'qg'].includes(lastRoute) && !$('#layer').firstChild) render(); toast(news.length > 1 ? `${news.length} amis t'ont ajouté : ils sont dans ton classement` : `${news[0]} t'a ajouté : vous êtes dans le même classement`); } else if (told) save();
+  return news.length;
+}
+async function addFriend(code) {
+  const f = { ...(await Sync.readFriend(code)), dit: 0 }, n = f.card.n; if (f.code === Sync.liveCode() || f.card.i === S.profile.pid) throw new Error('C\'est ton propre code.');
+  S.friends = S.friends.filter((x) => x.card.i !== f.card.i); S.friends.push(touch(f)); let ok = false;
+  if (Sync.liveCode() && f.code.startsWith('G.')) try { await Sync.tell(f.code); f.dit = Date.now(); ok = true; } catch { /* le lien à renvoyer prend le relais */ }
+  save(); ui.arena = 'amis'; A.go('arene'); if (ok) return toast(`${n} est dans ton classement. Tu seras dans le sien à sa prochaine ouverture.`);
+  setTimeout(() => sheet(`${n} est ajouté`, `<p>Pour que ${esc(n)} t'ait aussi, envoie-lui ton lien.</p><button class="bt p" data-a="sharecode" data-x="${esc(myLink())}">Envoyer mon lien</button>${Sync.liveCode() ? '' : '<p class="mut sm">Quand vous avez tous les deux activé la sauvegarde automatique, un seul ajout suffit.</p>'}`), 80); // après le changement d'écran, qui ferme les feuilles
+}
+const myLink = () => location.origin + location.pathname + '#ami=' + (Sync.liveCode() || Sync.snapCode(C.publicCard(S, D)));
 
 // ---------- Formulaires (attribut data-f sur <form>) ----------
 const prof = (v) => { const bw = parse(v.bw); if (bw < 25 || bw > 350) throw new Error('Vérifie ton poids (entre 25 et 350 kg).'); const p = S.profile; p.name = v.name.trim(); p.target = +v.target; if (Math.abs(bw - (D?.bwNow || 0)) > 0.04 || !S.measures.some((m) => m.bw)) S.measures.push({ date: Date.now(), bw }); p.bw = bw; };
@@ -407,7 +431,7 @@ document.addEventListener('submit', async (e) => { e.preventDefault(); const f =
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#layer').firstChild) A.close(); });
 addEventListener('hashchange', () => { if (/^#ami=/.test(location.hash)) return friendLink(); closeLayerQuiet(); render(); });
 const closeLayerQuiet = () => { if ($('.sheet')) closeLayer(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Sync.status().on && !S.active) backup(); } else { rebuild(); if (lastRoute === 'qg' && !$('#layer').firstChild) render(); if (lastRoute === 'seance') wake(true); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Sync.status().on && !S.active) backup(); } else { rebuild(); if (lastRoute === 'qg' && !$('#layer').firstChild) render(); if (lastRoute === 'seance') wake(true); if (Date.now() - met > 6e4) meet(); } });
 addEventListener('online', () => backup()); addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (lastRoute === 'bienvenue' && !$('input[name=name]')?.value) render(); });
 let ami = null;
 function friendLink() { const code = location.hash.slice(5); history.replaceState(null, '', '#/qg'); if (!S.profile.on) { ami = code; return render(); } render(); if (isIOS && !standalone()) return sheet('Code ami reçu', `<p>Sur iPhone, ouvre AppSport depuis son icône, puis Arène, Amis, Ajouter un ami, et colle ce code.</p><button class="bt p" data-a="copycode" data-x="${esc(code)}">Copier le code</button>`); addFriend(code).catch((e) => toast(e.message, 1)); }
@@ -417,6 +441,6 @@ try {
   EX = await (await fetch('data/exercises.json')).json();
   const raw = await DB.get('state'); if (raw) { const n = DB.normalize(raw); if (!n) throw new Error('données illisibles'); S = n; }
   rebuild(); await Sync.load().catch(() => {}); const m = location.hash.match(/^#ami=/); if (m) friendLink(); else render();
-  if (S.profile.on) { navigator.storage?.persist?.(); backup(); }
+  if (S.profile.on) { navigator.storage?.persist?.(); backup().then(meet); }
 } catch (e) { errors.push(e.message); $('#app').innerHTML = `<div style="padding:30vh 0;text-align:center"><p>L'app n'a pas pu démarrer : ${esc(e.message)}</p><p style="margin-top:12px"><a href="./">Réessayer</a></p></div>`; }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
