@@ -6,9 +6,15 @@ App de sport gratuite, sans serveur, pour iPhone et Android : séances, programm
 Settings → Pages → Source « Deploy from a branch » → `main` / `(root)`. L'adresse sera `https://kingp0.github.io/AppSport/`.
 
 ## Vie privée
-Ce dépôt ne contient que le code. Les données restent sur le téléphone. La sauvegarde optionnelle est chiffrée sur l'appareil (AES-256-GCM, clé dérivée d'une phrase secrète par PBKDF2, 600 000 tours), puis envoyée dans un Gist secret du compte GitHub de chaque joueur. La carte de classement n'est pas chiffrée : pseudo, personnage, rang, niveau, titre, série, points et dégâts du mois.
+Ce dépôt ne contient que le code. Les données restent sur le téléphone. La sauvegarde optionnelle est chiffrée sur l'appareil (AES-256-GCM, clé dérivée d'un secret par PBKDF2, 600 000 tours), puis envoyée dans un Gist secret du compte GitHub de chaque joueur. La carte de classement n'est pas chiffrée : pseudo, personnage, rang, niveau, titre, série, points et dégâts du mois.
 
-Ne mets jamais de jeton, de phrase secrète ni de fichier exporté dans ce dépôt ou dans une fiche.
+Ne mets jamais de jeton, de clé de secours, de phrase secrète ni de fichier exporté dans ce dépôt ou dans une fiche.
+
+## Sauvegarde et remise à zéro
+- **Activer** : Profil, Sauvegarde automatique. Il faut seulement un jeton GitHub limité aux Gists, la page est déjà remplie. L'app crée elle-même le secret.
+- **Clé de secours** : une seule chaîne, qui commence par `AppSport1.` et réunit le jeton et le secret. Elle rend tout sur un autre téléphone. Sur Android, Chrome peut la garder dans les mots de passe ; sur iPhone, elle se copie.
+- **Remettre les stats à zéro** : Profil, Repartir de zéro. La date de la remise à zéro (`zero`) part avec la sauvegarde. Lors d'une fusion, un appareil qui ne la connaît pas perd ses activités plus anciennes (`merge` dans `js/store.js`). Une copie d'avant reste 30 jours sur le téléphone.
+- **Tout effacer** : le téléphone seulement, ou le téléphone et la sauvegarde.
 
 ## Où modifier quoi
 | Je veux changer | Fichier |
@@ -31,6 +37,7 @@ Chaque image s'appelle `m-` ou `f-`, puis la forme : `e1` et `d1` pour le dépar
 node tests/core.test.mjs && node tests/sync.test.mjs
 python3 -m http.server      # puis http://localhost:8000
 python3 tests/e2e.py 390 844 captures   # parcours complet, Chrome et Playwright requis
+python3 tests/regressions.py            # sauvegarde, remise à zéro, plusieurs téléphones, GitHub simulé
 ```
 
 ## Crédits

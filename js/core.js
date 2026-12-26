@@ -352,4 +352,4 @@ export const PROGRAMS = [
 ];
 
 const newPid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('');
-export const emptyState = () => ({ v: 1, profile: { name: '', kind: 'm', start: 0, scale: 'm', bw: 75, target: 3, rest: 120, title: '', birth: 0, hrmax: 0, on: false, pid: newPid() }, sessions: [], cardio: [], routines: [], plan: {}, custom: [], measures: [], quests: {}, game: { rank: 0, exams: [], seen: [], trial: null }, friends: [], active: null, del: {}, upd: 0 });
+export const emptyState = () => ({ v: 1, profile: { name: '', kind: 'm', start: 0, scale: 'm', bw: 75, target: 3, rest: 120, title: '', birth: 0, hrmax: 0, on: false, pid: newPid() }, sessions: [], cardio: [], routines: [], plan: {}, custom: [], measures: [], quests: {}, game: { rank: 0, exams: [], seen: [], trial: null }, friends: [], active: null, del: {}, zero: 0, upd: 0 });

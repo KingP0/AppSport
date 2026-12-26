@@ -36,6 +36,7 @@ with sync_playwright() as p:
     go=lambda h:(pg.evaluate(f"location.hash='#/{h}'"),pg.wait_for_timeout(200))
     # 1. Nouvel utilisateur
     pg.goto(URL);pg.wait_for_selector('form');check(pg,'01-accueil');pg.screenshot(path=f'{OUT}/01b-accueil-long.png',full_page=True)
+    pg.click('[data-a=restore]');pg.wait_for_selector('.sheet');pg.click('.sheet summary');check(pg,'01c-retrouver');pg.click('.sheet header [data-a=close]')
     pg.fill('[name=name]','<i>Zoé</i>');pg.fill('[name=bw]','62,5');pg.click('.choose button:nth-child(2)');pg.click('.choose.deb button:nth-child(2)');assert pg.locator('.choose .on').count()==2,'un seul choix par groupe';pg.click('form .bt.p');pg.wait_for_selector('.splash');check(pg,'02-qg-vide');assert pg.locator('.splash .fig img').get_attribute('src').endswith('/f-e2.webp'),'silhouette de départ'
     assert pg.locator('.splash .id b').inner_text()=='<i>Zoé</i>'
     for h in('seances','progres','arene'):go(h);check(pg,'03-vide-'+h)
@@ -59,7 +60,10 @@ with sync_playwright() as p:
     for t in('rang','combats','amis'):pg.click(f'[data-a=atab][data-x={t}]');pg.wait_for_timeout(300);check(pg,'22-'+t);pg.screenshot(path=f'{OUT}/22-{t}-long.png',full_page=True)
     pg.click('[data-a=mycode]');pg.wait_for_selector('.sheet');check(pg,'23-code');own=pg.locator('[data-a=copycode]').get_attribute('data-x');code=pg.evaluate("async()=>{const C=await import('./js/core.js'),Y=await import('./js/sync.js');return Y.snapCode({v:1,i:'autrejoueur',n:'<img src=x onerror=alert(1)>',k:'m',r:5,l:20,t:'',s:[300,200,100],w:3,m:C.monthKey(Date.now()),d:5000,at:Date.now()})}");pg.click('.sheet [data-a=close]')
     pg.click('[data-a=addfriend]');pg.fill('[name=code]','nul');pg.click('.sheet .bt.p');pg.wait_for_selector('#toast.bad.show');pg.wait_for_timeout(3600);pg.fill('[name=code]',own);pg.click('.sheet .bt.p');pg.wait_for_selector('#toast.bad.show');pg.fill('[name=code]',code);pg.click('.sheet .bt.p');until(pg,"document.querySelectorAll('.lb').length===3")
-    go('profil');check(pg,'24-profil');pg.screenshot(path=f'{OUT}/24-profil-long.png',full_page=True);pg.click('[data-a=syncform]');check(pg,'25-sauvegarde');pg.click('.sheet [data-a=close]')
+    go('profil');check(pg,'24-profil');pg.screenshot(path=f'{OUT}/24-profil-long.png',full_page=True);pg.click('[data-a=syncform]');check(pg,'25-sauvegarde')
+    gist=lambda r:r.fulfill(json=[] if r.request.method=='GET' and 'per_page' in r.request.url else {'id':'0'*32,'files':{},'history':[{'version':'1'}]},headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'});cx.route('https://api.github.com/**',gist)
+    ferme=lambda:pg.click('.sheet header [data-a=close]');pg.fill('[name=token]','github_pat_SIMULATION');pg.click('.sheet .bt.p');pg.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);check(pg,'25-cle');ferme();check(pg,'25-profil-actif')
+    for x in('askreset','askwipe','snaps','askoff','mykey'):pg.click(f'#app [data-a={x}]');check(pg,'25-'+x);ferme()
     pg.click('nav .go');check(pg,'26-plus');pg.click('[data-a=cardio][data-x=run]');pg.wait_for_selector('[data-f=cardio]');check(pg,'27-sortie');pg.fill('[name=km]','8,2');pg.fill('[name=m]','38');pg.click('.sheet .bt.p');pg.wait_for_selector('.scene');pg.wait_for_timeout(700);check(pg,'28-rang');assert 'Rang B' in pg.locator('.scene h1').inner_text();pg.click('.scene .bt')
     # 3. Hors ligne
     pg.evaluate('navigator.serviceWorker.ready');pg.wait_for_timeout(1500);pg.reload();pg.wait_for_selector('.splash');cx.set_offline(True);pg.reload();pg.wait_for_selector('.splash',timeout=8000);log.append('hors ligne OK');go('arene');pg.wait_for_timeout(300);assert pg.evaluate("(async()=>{const {FIG}=await import('./js/heros.js');const r=await Promise.all(Object.keys(FIG).map(n=>fetch(`img/hero/${n}.webp`).then(x=>x.ok,()=>false)));return r.length===38&&r.every(Boolean)})()"),'toutes les formes hors ligne';cx.set_offline(False)

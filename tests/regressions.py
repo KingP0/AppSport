@@ -5,13 +5,15 @@ ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');SEED=re.searc
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start();U=f'http://127.0.0.1:{srv.server_port}/'
-G={};seq=[0];sent=[];mode={}
+G={};seq=[0];sent=[];mode={};JETON='github_pat_SECRETSECRET'
 def gh(route):
     q=route.request;H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'}
     if q.method=='OPTIONS':return route.fulfill(status=204,headers=H)
-    if mode.get('status'):return route.fulfill(status=mode['status'],headers=H,json={})
+    if mode.get('coupe'):return route.abort()
+    if mode.get('status') and (mode.get('sauf')!=q.headers.get('authorization')):return route.fulfill(status=mode['status'],headers=H,json={})
+    if mode.get('lecture') and q.method!='GET':return route.fulfill(status=403,headers=H,json={})
     p=q.url.split('api.github.com')[1].split('?')[0]
-    if q.method=='GET' and p=='/gists':return route.fulfill(headers=H,json=[{'id':i,'files':{f:{} for f in g['files']},'owner':{'login':'x'}} for i,g in G.items()])
+    if q.method=='GET' and p=='/gists':return route.fulfill(headers=H,json=[{'id':i,'files':{f:{} for f in g['files']},'owner':{'login':'x'},'updated_at':'2026-12-26T10:00:00Z'} for i,g in G.items()])
     i=p.split('/')[-1]
     if q.method in('POST','PATCH'):
         b=json.loads(q.post_data);sent.append(q.post_data)
@@ -21,6 +23,7 @@ def gh(route):
         elif i not in G:return route.fulfill(status=404,headers=H,json={})
         seq[0]+=1;G[i]['files'].update(b['files']);G[i]['v']=str(seq[0]);time.sleep(mode.get('lent',0))
     if i not in G:return route.fulfill(status=404,headers=H,json={})
+    if q.method=='DELETE':del G[i];return route.fulfill(status=204,headers=H)
     route.fulfill(headers=H,json={'id':i,'files':{k:{'content':v['content'],'truncated':False} for k,v in G[i]['files'].items()},'history':[{'version':G[i]['v']}]})
 def until(pg,js,t=9000):
     for _ in range(t//100):
@@ -38,8 +41,10 @@ with sync_playwright() as p:
         pg.click('nav .go');pg.click('[data-a=cardio][data-x=run]');pg.fill('[name=km]',km);pg.fill('[name=m]',m)
         if day:pg.fill('[name=date]',day)
         pg.click('.sheet .bt.p');pg.wait_for_selector('.scene');pg.click('.scene .bt');pg.wait_for_timeout(100)
-    def sync(pg,phrase='phrase secrete longue'):
-        go(pg,'profil');pg.click('[data-a=syncform]');pg.fill('[name=token]','github_pat_SECRET');pg.fill('[name=pass]',phrase);pg.click('.sheet .bt.p')
+    cle=lambda pg:pg.evaluate("import('./js/sync.js').then(y=>y.rescue())");ferme=lambda pg:(pg.click('.sheet header [data-a=close]'),pg.wait_for_timeout(100))
+    def sync(pg):go(pg,'profil');pg.click('[data-a=syncform]');pg.fill('[name=token]',JETON);pg.click('.sheet .bt.p');pg.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);k=cle(pg);ferme(pg);return k
+    def retrouve(pg,k):pg.click('[data-a=restore]');pg.fill('[name=token]',k);pg.click('.sheet .bt.p');pg.wait_for_selector('.splash',timeout=9000);pg.wait_for_timeout(300)
+    def zero(pg):go(pg,'profil');pg.click('[data-a=askreset]');pg.click('[data-a=reset]');until(pg,"/remises à zéro/.test(document.querySelector('#toast').textContent)");pg.wait_for_timeout(150)
     def push(pg):go(pg,'profil');pg.click('[data-a=backup]');until(pg,"document.querySelector('#toast').textContent==='Sauvegarde envoyée'");pg.wait_for_timeout(150)
     ok=lambda n:print('ok',n)
     # --- interface
@@ -61,8 +66,10 @@ with sync_playwright() as p:
     for h in('qg','arene','profil','planning'):go(a,h);assert a.locator('.top,.splash').count()
     ok('fichier importé piégé sans effet')
     # --- sauvegarde, deux téléphones
-    G.clear();sent.clear();a=phone();sync(a);until(a,"document.querySelector('#toast').textContent==='Sauvegarde activée'");a.wait_for_timeout(1200);assert len(G)==2;allsent=''.join(sent);assert 'github_pat' not in allsent and 'Haut du corps' not in allsent and '"bw"' not in allsent;ok('envoi chiffré, sans jeton ni données lisibles')
-    c=phone(False);c.click('[data-a=syncform]');c.fill('[name=token]','t');c.fill('[name=pass]','mauvaise phrase !!');c.click('.sheet .bt.p');c.wait_for_selector('#toast.bad.show',timeout=9000);c.fill('[name=pass]','phrase secrete longue');c.click('.sheet .bt.p');c.wait_for_selector('.splash');s=st(c);assert s['profile']['name']=='KingPo' and s['plan'] and len(s['sessions'])==len(st(a)['sessions']);ok('restauration sur un autre téléphone')
+    G.clear();sent.clear();a=phone();k0=sync(a);a.wait_for_timeout(300);assert len(G)==2;allsent=''.join(sent);assert k0.startswith('AppSport1.') and not any(x in allsent for x in('github_pat','AppSport1','Haut du corps','"bw"','KingPo"}'));ok('activation avec le jeton seul, envoi chiffré sans jeton, ni clé, ni données lisibles')
+    c=phone(False);c.click('[data-a=restore]')
+    for faux,txt in(('bonjour','ni une clé'),(k0[:60],'incomplète')):c.fill('[name=token]',faux);c.click('.sheet .bt.p');until(c,f"document.querySelector('#toast').textContent.includes('{txt}')")
+    ferme(c);retrouve(c,' '+k0[:50]+'\n'+k0[50:]);s=st(c);assert s['profile']['name']=='KingPo' and s['plan'] and len(s['sessions'])==len(st(a)['sessions']) and not c.locator('.sheet').count();ok('restauration sur un autre téléphone avec la clé')
     c.wait_for_timeout(1000);run(a,'5','28');run(c,'6','33');push(a);push(c);push(a);k=lambda x:sorted(q['km'] for q in st(x)['cardio']);assert k(a)==k(c) and 5 in k(a) and 6 in k(a) and len(k(a))==len({q['id'] for q in st(a)['cardio']});ok('deux téléphones fusionnés sans perte ni doublon')
     i=[q['id'] for q in st(a)['cardio'] if q['km']==5][0];go(a,'sortie/'+i);a.click('[data-a=askdel]');a.click('[data-a=delitem]');push(a);push(c);assert 5 not in k(c);ok('suppression propagée')
     mode['lent']=.8;go(a,'profil');a.evaluate("document.querySelector('[data-a=bug]').remove()");run(a,'3','17');a.evaluate("window.dispatchEvent(new Event('online'))");a.wait_for_timeout(300);run(a,'4','23');mode['lent']=0;a.wait_for_timeout(2500);push(a);push(c);assert 4 in k(c) and 3 in k(c);ok('activité notée pendant un envoi')
@@ -72,5 +79,25 @@ with sync_playwright() as p:
         mode['status']=s_;go(a,'profil');a.click('[data-a=backup]');until(a,f"document.querySelector('#toast').textContent.includes('{txt}')");mode.clear()
     push(a);ok('erreurs GitHub expliquées')
     live=a.evaluate("import('./js/sync.js').then(y=>y.liveCode())");d=phone();go(d,'arene');d.click('[data-x=amis]');d.click('[data-a=addfriend]');d.fill('[name=code]',live);d.click('.sheet .bt.p');d.wait_for_timeout(500);print('   amis :',d.locator('.lb').count());ok('ami par code qui se met à jour')
+    # --- remise à zéro
+    G.clear();mode.clear();a=phone();k0=sync(a);c=phone(False);retrouve(c,k0);n=len(st(a)['sessions']);assert n and len(st(c)['sessions'])==n
+    zero(a);s=st(a);assert not s['sessions'] and not s['cardio'] and s['game']['rank']==0 and s['zero'] and len(s['quests'])<=1 and s['profile']['name']=='KingPo' and s['plan'] and s['routines'] and s['measures'] and a.url.endswith('#/qg');ok('remise à zéro : stats effacées, profil et programme gardés')
+    run(c,'9','50');push(c);assert [q['km'] for q in st(c)['cardio']]==[9] and not st(c)['sessions'] and st(c)['game']['rank']==0;push(a);assert [q['km'] for q in st(a)['cardio']]==[9] and not st(a)['sessions'];ok('un autre téléphone ne ramène rien d\'ancien et garde ce qui est noté après')
+    go(a,'profil');a.click('[data-a=askwipe]');a.click('[data-a=wipe]');a.wait_for_selector('[data-a=restore]');a.wait_for_timeout(300);assert not st(a);retrouve(a,k0);s=st(a);assert not s['sessions'] and [q['km'] for q in s['cardio']]==[9] and s['profile']['name']=='KingPo';ok('téléphone effacé puis restauré : les anciennes stats ne reviennent pas')
+    go(c,'profil');mode['coupe']=1;run(c,'2','12');zero(c);assert 'suivra' in c.locator('#toast').inner_text();mode.clear();push(c);d=phone(False);retrouve(d,k0);assert not st(d)['cardio'] and st(d)['profile']['name']=='KingPo';ok('remise à zéro hors ligne, envoyée au retour du réseau')
+    d=phone();n=len(st(d)['sessions']);rang=st(d)['game']['rank'];zero(d);assert not st(d)['sessions'];run(d,'3','15');go(d,'profil');d.click('[data-a=snaps]');d.click('.sheet [data-x^=avant-]');d.click('[data-a=dosnap]');d.wait_for_timeout(300);assert len(st(d)['sessions'])==n and st(d)['game']['rank']==rang and rang;ok('retour à la copie d\'avant la remise à zéro')
+    G.clear();a=phone();k0=sync(a);c=phone(False);retrouve(c,k0);zero(a);push(c);assert not st(c)['sessions'];go(a,'profil');a.click('[data-a=snaps]');a.click('.sheet [data-x^=avant-]');a.click('[data-a=dosnap]');push(a);push(c);assert len(st(a)['sessions'])==n and len(st(c)['sessions'])==n;ok('retour en arrière envoyé aussi à l\'autre téléphone')
+    # --- clé de secours et connexions plus anciennes
+    a.evaluate("""async()=>{const D=await import('./js/store.js');const s=await D.get('sync');delete s.siv;delete s.sct;delete s.kept;await D.set('sync',s)}""");go(a,'qg');a.reload();a.wait_for_selector('.splash');a.wait_for_timeout(500);assert cle(a) is None;a.click('.lk[data-a=mykey]');a.click('[data-a=makekey]');a.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);k1=cle(a);assert k1 and k1!=k0;ferme(a)
+    run(c,'4','20');go(c,'profil');c.click('[data-a=backup]');until(c,"/incorrecte/.test(document.querySelector('#toast').textContent)");d=phone(False);retrouve(d,k1);assert len(st(d)['sessions'])==n and 4 not in [q['km'] for q in st(d)['cardio']];ok('clé créée pour une ancienne connexion, l\'ancien accès ne peut plus rien écraser')
+    go(c,'profil');c.click('#app [data-a=restore]');c.fill('[name=token]',k1);c.click('.sheet .bt.p');until(c,"/Données retrouvées/.test(document.querySelector('#toast').textContent)");push(a);assert all(4 in [q['km'] for q in st(x)['cardio']] and len(st(x)['sessions'])==n for x in(a,c));ok('l\'autre téléphone reprend avec la nouvelle clé, sans perdre ce qu\'il avait noté')
+    G.clear();a=phone();a.evaluate("""async(j)=>{const Y=await import('./js/sync.js'),D=await import('./js/store.js');await Y.connect(j,'phrase secrete longue',await D.get('state'));await Y.push(await D.get('state'),()=>({}))}""",JETON);assert any('appsport-sauvegarde.json' in g['files'] for g in G.values())
+    d=phone(False);d.click('[data-a=restore]');d.fill('[name=token]',JETON);d.click('.sheet .bt.p');d.wait_for_selector('[name=pass]');d.fill('[name=pass]','mauvaise phrase !!');d.click('.sheet .bt.p');until(d,"/incorrecte/.test(document.querySelector('#toast').textContent)");d.fill('[name=pass]','phrase secrete longue');d.click('.sheet .bt.p');d.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);assert len(st(d)['sessions'])==n;k2=cle(d);ferme(d);e=phone(False);retrouve(e,k2);assert len(st(e)['sessions'])==n;ok('ancienne sauvegarde ouverte avec sa phrase, puis avec une seule clé')
+    e=phone();zero(e);go(e,'profil');e.click('[data-a=syncform]');e.fill('[name=token]',JETON);e.click('.sheet .bt.p');e.wait_for_selector('[data-a=askneuf]');e.click('[data-a=askneuf]');e.click('[data-a=neuf]');e.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);k3=cle(e);ferme(e);assert sum('appsport-sauvegarde.json' in g['files'] for g in G.values())==1;d=phone(False);retrouve(d,k3);assert not st(d)['sessions'];ok('phrase oubliée : nouvelle sauvegarde à la place de l\'ancienne')
+    mode.update(status=401,sauf='Bearer github_pat_NOUVEAUNOUVEAU');go(e,'profil');e.click('[data-a=backup]');until(e,"document.querySelector('#toast').textContent.includes('expiré')");e.click('[data-a=syncform]');e.fill('[name=token]','github_pat_NOUVEAUNOUVEAU');e.click('.sheet .bt.p');e.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);k4=cle(e);assert k4!=k3;ferme(e);assert 'Tout est sauvegardé' in e.locator('#app').inner_text();d=phone(False);retrouve(d,k4);ok('jeton expiré : on le remplace, rien d\'autre à refaire')
+    d=phone(False);d.click('[data-a=restore]');d.fill('[name=token]',k3);d.click('.sheet .bt.p');until(d,"/expiré/.test(document.querySelector('.sheet h2')?.textContent||'')");d.fill('[name=token]','github_pat_NOUVEAUNOUVEAU');d.click('.sheet .bt.p');d.wait_for_selector('.splash',timeout=9000);assert st(d)['profile']['name']=='KingPo';mode.clear();ok('vieille clé au jeton expiré : un nouveau jeton suffit, sans phrase')
+    G.clear();mode['lecture']=1;d=phone();go(d,'profil');d.click('[data-a=syncform]');d.fill('[name=token]',JETON);d.click('.sheet .bt.p');until(d,"document.querySelector('#toast').textContent.includes('droit')");assert d.locator('.sheet').count() and not d.evaluate("import('./js/sync.js').then(y=>y.status().on)");mode.clear();ok('jeton sans le bon droit : refusé tout de suite')
+    d.fill('[name=token]',JETON);d.click('.sheet .bt.p');d.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);k5=cle(d);ferme(d);e=phone(False);e.evaluate("k=>{Object.defineProperty(navigator,'credentials',{value:{get:async()=>({password:k}),store:async()=>{}},configurable:true})}",k5);e.click('[data-a=restore]');e.wait_for_selector('.splash',timeout=9000);assert len(st(e)['sessions'])==n;ok('clé prise dans les mots de passe : un seul geste')
+    go(d,'profil');d.click('[data-a=askwipe]');d.click('[data-a=wipeall]');d.wait_for_selector('[data-a=restore]',timeout=9000);assert not G and not st(d);ok('tout effacer, sauvegarde comprise')
     b.close()
 print('TOUT EST BON')

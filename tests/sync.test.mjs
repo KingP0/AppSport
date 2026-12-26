@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'; import { seal, unseal, deriveKey, snapCode, readFriend } from '../js/sync.js'; import { merge, normalize } from '../js/store.js'; import { emptyState, publicCard, derive } from '../js/core.js';
+import assert from 'node:assert/strict'; import { seal, unseal, deriveKey, snapCode, readFriend, packKey, unpackKey, newSecret } from '../js/sync.js'; import { merge, normalize } from '../js/store.js'; import { emptyState, publicCard, derive } from '../js/core.js';
 const salt = crypto.getRandomValues(new Uint8Array(16)), k = await deriveKey('une phrase secrète', salt, 1000), s = emptyState(); s.profile.name = 'SECRETNAME';
 const box = await seal(s, k, salt); assert.ok(!JSON.stringify(box).includes('SECRETNAME')); assert.deepEqual(await unseal(box, k), s);
 await assert.rejects(unseal(box, await deriveKey('autre', salt, 1000)), /incorrecte/); assert.notEqual((await seal(s, k, salt)).iv, box.iv);
@@ -9,4 +9,12 @@ assert.equal(merge(v({ upd: 9, cardio: [{ id: 'r', date: 1, sport: 'run', km: 5,
 assert.equal(merge(v({ upd: 9, routines: [{ id: 'z', n: 'Z', ex: [], u: 8 }] }), v({ upd: 5, del: { z: 5 } })).routines.length, 1);
 const evil = v({ profile: { hrmax: '<b>', birth: '"><i>', on: 1 }, plan: { 0: 'run', 1: ['<x>', 'run'] }, friends: [{}], custom: [{ id: 'c-1', n: 'a', m: ['zzz'] }], sessions: [{ id: 'q', start: 1, ex: [{ id: 'a', lo: '<b>', hi: 3, sets: [null, { k: 'x' }] }] }] });
 assert.ok(!/[<>]/.test(JSON.stringify(evil))); assert.deepEqual(evil.plan, { 1: ['run'] }); assert.equal(evil.friends.length + evil.custom.length, 0);
-const c = publicCard(s, derive(s, () => null)); assert.equal((await readFriend('https://x/#ami=' + snapCode(c))).card.n, 'SECRETNAME'); await assert.rejects(readFriend('n\'importe quoi')); console.log('OK chiffrement, fusion, codes amis');
+// Remise à zéro : les activités d'avant ne reviennent pas d'un autre appareil, celles d'après restent
+const J = 864e5, z = Date.UTC(2026, 11, 26, 12), qu = { q: [{ k: 'a', n: 'a', done: true, manual: true }] };
+const vieux = v({ upd: z + 5, sessions: [{ id: 'avant', start: z - J, end: z - J + 1, ex: [] }, { id: 'apres', start: z + J, ex: [] }, { id: 'cheval', start: z - 1000, end: z + 1000, ex: [] }], cardio: [{ id: 'c1', date: z - J, sport: 'run', km: 5, min: 30 }], quests: { '2026-12-20': qu, '2026-12-28': qu }, game: { rank: 3, exams: [{ r: 3, t: 5 }] }, routines: [{ id: 'r', n: 'R', ex: [] }] });
+const raz = v({ upd: z, zero: z, sessions: [{ id: 'datee', start: z - 5 * J, end: z - 5 * J + 5, ex: [] }] });
+for (const m of [merge(vieux, raz), merge(raz, vieux), merge(merge(raz, vieux), vieux)]) { assert.deepEqual(m.sessions.map((q) => q.id), ['datee', 'cheval', 'apres']); assert.equal(m.cardio.length, 0); assert.equal(m.game.rank + m.game.exams.length, 0); assert.deepEqual(Object.keys(m.quests), ['2026-12-28']); assert.equal(m.zero, z); assert.equal(m.routines.length, 1); }
+// Clé de secours : jeton + secret, lisible même recopiée avec des espaces, refusée si elle est coupée
+const jet = 'github_pat_11ABCDEFG0123456789_abcdef', ph = newSecret(), ks = packKey(jet, ph); assert.ok(ph.length >= 32); assert.deepEqual(unpackKey(` ${ks.slice(0, 40)}\n ${ks.slice(40)} `), { token: jet, secret: ph }); assert.deepEqual(unpackKey(packKey(jet, 'éà phrase à moi')).secret, 'éà phrase à moi');
+assert.deepEqual(unpackKey(jet), { token: jet }); assert.throws(() => unpackKey(ks.slice(0, 50)), /incomplète/); assert.throws(() => unpackKey('ma phrase'), /ni une clé/);
+const c = publicCard(s, derive(s, () => null)); assert.equal((await readFriend('https://x/#ami=' + snapCode(c))).card.n, 'SECRETNAME'); await assert.rejects(readFriend('n\'importe quoi')); console.log('OK chiffrement, fusion, remise à zéro, clé de secours, codes amis');

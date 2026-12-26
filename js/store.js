@@ -26,7 +26,7 @@ export function normalize(raw) {
   const sess = (x) => ({ id: x.id, start: num(x.start, T), end: num(x.end, T) || undefined, name: str(x.name, 40), bw: num(x.bw, 350) || undefined, u: num(x.u, T), ex: ex(x.ex) });
   const muscles = (a) => (Array.isArray(a) ? a.filter((m) => Object.hasOwn(MUSCLES, m)) : []);
   const s = {
-    ...e, upd: num(raw.upd, T),
+    ...e, upd: num(raw.upd, T), zero: num(raw.zero, T),
     profile: { ...e.profile, name: str(p.name, 20), kind: p.kind === 'f' ? 'f' : 'm', start: p.start === 1 || p.start === 2 ? p.start : 0, scale: p.scale === 'f' ? 'f' : 'm', bw: num(p.bw, 350) || 75, target: Math.min(7, Math.max(1, Math.round(num(p.target)) || 3)), rest: Math.round(num(p.rest, 900)) || 120, birth: Math.round(num(p.birth, 2100)), hrmax: Math.round(num(p.hrmax, 240)), title: feat(p.title) ? p.title : '', on: !!p.on, pid: /^[a-z0-9]{6,24}$/.test(p.pid) ? p.pid : e.profile.pid },
     game: { rank: Math.min(7, Math.round(num(g.rank))), exams: arr(g.exams).map((x) => ({ r: num(x.r, 7), t: num(x.t, T) })), seen: Array.isArray(g.seen) ? g.seen.filter(feat) : [], trial: num(g.trial, T) || null },
     sessions: arr(raw.sessions).filter((x) => okId(x) && num(x.start)).map(sess),
@@ -42,9 +42,11 @@ export function normalize(raw) {
   };
   return s;
 }
+/** Remise à zéro (zero = sa date) : un appareil qui ne la connaît pas encore perd ses activités d'avant et garde celles d'après. */
+const after = (s, z) => ((s.zero || 0) >= z ? s : { ...s, zero: z, sessions: s.sessions.filter((x) => (x.end || x.start) > z), cardio: s.cardio.filter((x) => x.date > z), quests: Object.fromEntries(Object.entries(s.quests).filter(([d]) => d > dayKey(z))), game: emptyState().game, profile: { ...s.profile, title: '' } });
 /** Fusionne deux appareils : chaque élément garde sa version la plus récente (u), une suppression gagne sauf si l'élément a été remis après. */
 export function merge(a, b) {
-  const [n, o] = a.upd >= b.upd ? [a, b] : [b, a], del = { ...o.del }; for (const [k, v] of Object.entries(n.del || {})) del[k] = Math.max(v, del[k] || 0);
+  const z = Math.max(a.zero || 0, b.zero || 0), [n, o] = (a.upd >= b.upd ? [a, b] : [b, a]).map((s) => after(s, z)), del = { ...o.del }; for (const [k, v] of Object.entries(n.del || {})) del[k] = Math.max(v, del[k] || 0);
   const uni = (k, id) => { const m = new Map(); for (const x of [...o[k], ...n[k]]) { const i = id(x), old = m.get(i); if (Object.hasOwn(del, i) && (x.u || 0) <= del[i]) continue; if (!old || (x.u || 0) >= (old.u || 0)) m.set(i, x); } return [...m.values()]; };
   const quests = { ...o.quests }, score = (q) => q.q.filter((x) => x.done).length; for (const [d, q] of Object.entries(n.quests)) quests[d] = quests[d] && score(quests[d]) > score(q) ? quests[d] : q;
   const lead = n.game.rank >= o.game.rank ? n : o;
@@ -56,3 +58,11 @@ export async function snapshot(state) {
   const old = (await keys()).filter((k) => String(k).startsWith('snap-')).sort().slice(0, -7);
   for (const k of old) await del(k);
 }
+/** Copie prise juste avant une remise à zéro, gardée 30 jours, les 3 dernières au plus. */
+export async function keepBefore(state) {
+  const now = Date.now(); await set('avant-' + now, JSON.stringify(state));
+  const all = (await keys()).filter((k) => String(k).startsWith('avant-')).sort();
+  for (const k of all) if (+k.slice(6) < now - 30 * 864e5 || all.indexOf(k) < all.length - 3) await del(k);
+}
+/** Copies présentes sur le téléphone, de la plus récente à la plus ancienne : {k, t, avant}. */
+export const copies = async () => (await keys()).map(String).map((k) => (k.startsWith('avant-') ? { k, t: +k.slice(6), avant: 1 } : k.startsWith('snap-') ? { k, t: new Date(k.slice(5) + 'T23:59').getTime() } : null)).filter(Boolean).sort((a, b) => b.t - a.t);

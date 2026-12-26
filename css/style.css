@@ -77,3 +77,4 @@ nav{position:fixed;z-index:10;left:0;right:0;bottom:0;background:var(--encre);bo
 .qr{background:#fff;padding:12px;width:min(220px,60vw);margin:0 auto}.qr svg{display:block;width:100%;height:auto}ol,ul{margin:0;padding-left:22px;display:grid;gap:8px}
 @media (max-width:350px){.set{grid-template-columns:22px 1fr 1fr 52px 46px;gap:5px}.st .num{font-size:20px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+.paste{display:flex;gap:8px;align-items:stretch}.paste input{flex:1;min-width:0}.paste .bt{flex:none}.sec{-webkit-text-security:disc}p.red{color:var(--rouge)}
