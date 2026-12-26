@@ -19,6 +19,6 @@ Source des deux derniers : [res-players_src.dpkdir](https://github.com/Unvanquis
 
 ## Ce que ça implique
 
-- **Ignar** : citer Alexey Zaika partout où son image est montrée. L'app le fait dans Profil, Crédits.
+- **Ignar** : citer Alexey Zaika partout où son image est montrée. C'est fait dans le README de l'app, branche `main`.
 - **Givrax et Umbrok** : citer les auteurs, et garder la même licence. Leurs images (`images/boss/givrax.png`, `images/boss/umbrok.png` et leurs versions dans l'app) sont donc sous [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - **Roghal** : aucune obligation.
