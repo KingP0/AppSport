@@ -14,10 +14,16 @@ Ne mets jamais de jeton, de phrase secrète ni de fichier exporté dans ce dép�
 | Je veux changer | Fichier |
 |---|---|
 | Seuils des rangs, XP, boss, quêtes, succès, programmes | `js/core.js` |
+| Niveaux à gagner pour que le corps évolue dans un rang | `FORM_STEP` dans `js/core.js` |
 | Textes et écrans | `js/app.js` |
 | Couleurs et mise en page | `css/style.css` |
 | Noms et consignes des exercices | `tools/exercices_fr.txt`, puis `tools/build_exercises.py` |
-| Personnages et boss | `tools/art/hero.c`, puis `tools/art/render_all.py` |
+| Images des personnages | `img/hero/` et leurs repères (taille, axe, visage, pieds) dans `js/heros.js` |
+| Contours de la carte des muscles | `js/carte.js` ; ses couleurs sont dans `css/style.css` |
+| Boss | `tools/art/hero.c`, puis `tools/art/render_all.py` |
+
+### Les personnages
+Chaque image s'appelle `m-` ou `f-`, puis la forme : `e1` et `d1` pour le départ mince, `e2` et `d2` pour le départ en surpoids, puis `c`, `b`, `a`, `s`, `ss`, `sss`. Un `p` à la fin désigne la forme évoluée du même rang, débloquée après quelques niveaux gagnés dans ce rang. Après un changement d'image, augmente le numéro de `V` dans `sw.js` pour que les téléphones la rechargent.
 
 ## Tester
 ```
@@ -27,4 +33,8 @@ python3 tests/e2e.py 390 844 captures   # parcours complet, Chrome et Playwright
 ```
 
 ## Crédits
-Exercices et photos : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domaine public). Polices Chakra Petch et Barlow (OFL). QR code : Kazuhiko Arase (MIT). Personnages originaux.
+Exercices et photos : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domaine public). Polices Chakra Petch et Barlow (OFL). QR code : Kazuhiko Arase (MIT).
+
+Carte des muscles : contours redessinés et simplifiés d'après [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html), © The Database Center for Life Science, licence [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+
+Personnages originaux, dessinés à partir de modèles 3D sous licence CC0 : [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) de Quaternius (corps) et modèles d'exemple VRoid de pixiv (cheveux, visage, bottes).

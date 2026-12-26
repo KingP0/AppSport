@@ -21,7 +21,7 @@ def check(pg,name):
     pg.wait_for_timeout(250);pg.screenshot(path=f'{OUT}/{name}.png')
     r=pg.evaluate('''()=>{const o=[];const W=innerWidth;if(document.documentElement.scrollWidth>W+1)o.push('débordement horizontal '+document.documentElement.scrollWidth);
     const root=document.querySelector('#layer').firstChild?document.querySelector('#layer'):document.body;for(const e of root.querySelectorAll('button,input,select,a')){const b=e.getBoundingClientRect();if(!b.width||e.closest('.chips,.lad,svg'))continue;if(b.left<-1||b.right>W+1)o.push('hors écran : '+(e.textContent||e.name).trim().slice(0,30));if(b.height<34&&!e.closest('p,li'))o.push('cible trop petite '+Math.round(b.height)+' : '+(e.textContent||e.ariaLabel||'').trim().slice(0,30))}
-    for(const e of root.querySelectorAll('h1,h2,h3,.num,.bt,b,span')){if(e.scrollWidth>e.clientWidth+2&&e.clientWidth>0&&getComputedStyle(e).display!=='inline'&&!e.closest('.splash,.lad,.av'))o.push('texte coupé : '+e.textContent.trim().slice(0,40))}
+    for(const e of root.querySelectorAll('h1,h2,h3,.num,.bt,b,span')){if(e.scrollWidth>e.clientWidth+2&&e.clientWidth>0&&getComputedStyle(e).display!=='inline'&&!e.closest('.splash,.lad,.av,.fig'))o.push('texte coupé : '+e.textContent.trim().slice(0,40))}
     if(/undefined|NaN|\\[object/.test(document.body.innerText))o.push('texte invalide : '+document.body.innerText.match(/.{0,30}(undefined|NaN|\\[object).{0,20}/)[0]);
     for(const i of document.images)if((i.complete&&!i.naturalWidth)||(!i.complete&&i.closest('.boss')))o.push('image absente '+i.src);return[...new Set(o)]}''')
     bad.extend(f'{name}: {x}' for x in r)
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     go=lambda h:(pg.evaluate(f"location.hash='#/{h}'"),pg.wait_for_timeout(200))
     # 1. Nouvel utilisateur
     pg.goto(URL);pg.wait_for_selector('form');check(pg,'01-accueil');pg.screenshot(path=f'{OUT}/01b-accueil-long.png',full_page=True)
-    pg.fill('[name=name]','<i>Zoé</i>');pg.fill('[name=bw]','62,5');pg.click('.choose button:nth-child(2)');pg.click('form .bt.p');pg.wait_for_selector('.splash');check(pg,'02-qg-vide')
+    pg.fill('[name=name]','<i>Zoé</i>');pg.fill('[name=bw]','62,5');pg.click('.choose button:nth-child(2)');pg.click('.choose.deb button:nth-child(2)');assert pg.locator('.choose .on').count()==2,'un seul choix par groupe';pg.click('form .bt.p');pg.wait_for_selector('.splash');check(pg,'02-qg-vide');assert pg.locator('.splash .fig img').get_attribute('src').endswith('/f-e2.webp'),'silhouette de départ'
     assert pg.locator('.splash .id b').inner_text()=='<i>Zoé</i>'
     for h in('seances','progres','arene'):go(h);check(pg,'03-vide-'+h)
     go('programmes');check(pg,'04-programmes');pg.click('[data-a=program][data-x=full]');pg.wait_for_selector('.splash');go('seances');pg.click('[data-a=start] >> nth=0');pg.wait_for_selector('.set')
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     pg.select_option('[data-f=liball]','1');pg.wait_for_timeout(200);check(pg,'19-catalogue')
     go('progres');pg.wait_for_timeout(200)
     for t in('vue','muscles','records','corps'):pg.click(f'[data-a=ptab][data-x={t}]');check(pg,'20-'+t);pg.screenshot(path=f'{OUT}/20-{t}-long.png',full_page=True)
-    pg.click('[data-a=ptab][data-x=muscles]')
+    pg.click('[data-a=ptab][data-x=muscles]');pg.locator('.body .mu[data-x=dos]').last.dispatch_event('click');assert pg.locator('.body .mu.on').count()==2 and pg.locator('[data-a=mlib]').get_attribute('data-x')=='dos','muscle choisi, face et dos'
     for t in('vol','rang'):pg.click(f'[data-a=map][data-x={t}]');check(pg,'21-'+t)
     go('arene')
     for t in('rang','combats','amis'):pg.click(f'[data-a=atab][data-x={t}]');pg.wait_for_timeout(300);check(pg,'22-'+t);pg.screenshot(path=f'{OUT}/22-{t}-long.png',full_page=True)
@@ -62,6 +62,6 @@ with sync_playwright() as p:
     go('profil');check(pg,'24-profil');pg.screenshot(path=f'{OUT}/24-profil-long.png',full_page=True);pg.click('[data-a=syncform]');check(pg,'25-sauvegarde');pg.click('.sheet [data-a=close]')
     pg.click('nav .go');check(pg,'26-plus');pg.click('[data-a=cardio][data-x=run]');pg.wait_for_selector('[data-f=cardio]');check(pg,'27-sortie');pg.fill('[name=km]','8,2');pg.fill('[name=m]','38');pg.click('.sheet .bt.p');pg.wait_for_selector('.scene');pg.wait_for_timeout(700);check(pg,'28-rang');assert 'Rang B' in pg.locator('.scene h1').inner_text();pg.click('.scene .bt')
     # 3. Hors ligne
-    pg.evaluate('navigator.serviceWorker.ready');pg.wait_for_timeout(1500);pg.reload();pg.wait_for_selector('.splash');cx.set_offline(True);pg.reload();pg.wait_for_selector('.splash',timeout=8000);log.append('hors ligne OK');cx.set_offline(False)
+    pg.evaluate('navigator.serviceWorker.ready');pg.wait_for_timeout(1500);pg.reload();pg.wait_for_selector('.splash');cx.set_offline(True);pg.reload();pg.wait_for_selector('.splash',timeout=8000);log.append('hors ligne OK');go('arene');pg.wait_for_timeout(300);assert pg.evaluate("(async()=>{const {FIG}=await import('./js/heros.js');const r=await Promise.all(Object.keys(FIG).map(n=>fetch(`img/hero/${n}.webp`).then(x=>x.ok,()=>false)));return r.length===38&&r.every(Boolean)})()"),'toutes les formes hors ligne';cx.set_offline(False)
     b.close()
 print(f'{W}x{H}',*log);print('\n'.join(dict.fromkeys(bad)) or 'AUCUN PROBLÈME');sys.exit(bool(bad))

@@ -1,5 +1,6 @@
-// Aura animée, silhouette musculaire et graphiques (tout est dessiné, aucune image externe).
+// Aura animée, carte des muscles et graphiques.
 import { MUSCLES } from './core.js';
+import { CARTE } from './carte.js';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let stop = null;
 export function aura(cv, color, power = 0.5) {
@@ -20,15 +21,13 @@ export function aura(cv, color, power = 0.5) {
 }
 export const stopAura = () => stop?.();
 
-const F = { trapezes: 'M51 27 L56 28 L67 33 L51 36Z', epaules: 'M67 33 Q78 34 78 47 Q72 50 68 43 Z', pecs: 'M51 38 Q60 34 67 39 Q70 46 66 51 Q58 56 51 52Z', biceps: 'M69 49 Q77 48 78 55 Q80 66 76 70 Q70 65 69 49', avantbras: 'M76 72 Q82 68 84 79 L87 96 L82 97 Q75 85 76 72', abdos: 'M51 55 L59 57 L58 84 Q55 93 51 95Z M61 57 L67 53 Q65 70 65 86 L60 88Z', quadriceps: 'M54 101 Q64 94 69 102 Q71 122 64 144 Q58 147 56 140 Q51 118 54 101', adducteurs: 'M51 98 L53 103 Q52 118 55 134 L51.5 120Z', mollets: 'M57 152 Q65 150 65 164 Q63 180 61 189 L57 189 Q54 168 57 152' };
-const B = { trapezes: 'M51 27 L56 29 L67 34 L59 44 L51 66Z', epaules: 'M67 34 Q78 34 78 47 Q72 50 66 42 Z', dos: 'M60 46 L68 45 Q71 60 64 76 L52 81 L52 67Z', triceps: 'M69 49 Q77 48 78 55 Q80 66 76 70 Q70 65 69 49', avantbras: F.avantbras, lombaires: 'M51 83 L63 78 L64 90 L51 95Z', fessiers: 'M51 97 Q67 90 69 103 Q69 115 59 117 Q51 115 51 108Z', ischios: 'M52 119 Q62 119 69 114 Q70 132 63 147 L56 147 Q51 132 52 119', mollets: 'M55 151 Q66 147 67 162 Q65 177 61 188 L57 188 Q53 168 55 151' };
-const BODY = 'M50 5 C58 5 60 11 59 17 C58 23 56 25 56 27 L68 32 C80 33 80 46 80 54 C82 66 85 74 87 84 L90 102 L83 103 L75 78 L70 58 L67 88 C72 98 73 120 66 146 C69 160 66 180 63 194 L68 201 L54 201 L53 160 L50 108Z';
+// Carte des muscles : la même figure sert à la carte interactive (intensité par muscle) et aux muscles sollicités par un exercice.
+const vue = (v, dx, f) => `<g transform="translate(${dx} 0) scale(.1)"><path class="bd" d="${CARTE[v].sil}"/>${Object.entries(CARTE[v].m).map(([m, d]) => (m === 'n' ? `<path class="n" d="${d}"/>` : f(m, d))).join('')}</g>`;
+const carte = (f, label, cls) => `<svg class="body ${cls}" viewBox="13 5 354 371" role="img" aria-label="${label}">${vue('face', 0, f)}${vue('dos', 180, f)}</svg>`;
 /** val : {muscle: 0..1} ; label(m) donne le texte lu et affiché au toucher. */
-export function bodyMap(val, label, sel) {
-  const half = (S) => Object.entries(S).map(([m, d]) => `<path class="mu${sel === m ? ' on' : ''}" data-a="muscle" data-x="${m}" d="${d}" style="--v:${Math.round((val[m] || 0) * 100)}%"><title>${MUSCLES[m]} : ${label(m)}</title></path>`).join('');
-  const fig = (S, x) => `<g transform="translate(${x} 0)"><path class="bd" d="${BODY}"/><path class="bd" transform="matrix(-1 0 0 1 100 0)" d="${BODY}"/>${half(S)}<g transform="matrix(-1 0 0 1 100 0)">${half(S)}</g></g>`;
-  return `<svg class="body" viewBox="4 0 192 206" role="img" aria-label="Carte des muscles, face et dos">${fig(F, 0)}${fig(B, 100)}</svg>`;
-}
+export const bodyMap = (val, label, sel) => carte((m, d) => `<path class="mu${sel === m ? ' on' : ''}" data-a="muscle" data-x="${m}" d="${d}" style="--v:${Math.round((val[m] || 0) * 100)}%"><title>${MUSCLES[m]} : ${label(m)}</title></path>`, 'Carte des muscles, face et dos', '');
+/** Muscles principaux et muscles qui aident. */
+export const muscleMap = (main, help) => carte((m, d) => `<path class="${main.includes(m) ? 'm1' : help.includes(m) ? 'm2' : 'n'}" d="${d}"/>`, `Muscles sollicités, de face et de dos : ${main.map((m) => MUSCLES[m]).join(', ')}`, 'mini');
 
 /** Courbe à une seule série. pts : [{t, v, l}] triés. Toucher un point affiche sa valeur sous le graphique. */
 export function lineChart(pts, fmt, id) {

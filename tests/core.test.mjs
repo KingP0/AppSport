@@ -15,4 +15,10 @@ assert.equal(C.weekKey(new Date(2026, 11, 27, 23, 59)), '2026-12-21'); assert.eq
 const q = C.makeQuests(s, D, exo, now); assert.equal(q.q.length, 3); s.plan = { 0: ['x'] }; assert.ok(C.makeQuests(s, D, exo, now).rest);
 const D0 = C.derive({ ...s, sessions: s.sessions.slice(0, -1) }, exo, now); assert.ok(!C.examCheck(D0, s.sessions.at(-1), exo, s.profile).ok);
 s.sessions.at(-1).ex[0].sets.push(...Array(4).fill({ k: 75, r: 8, done: true })); assert.ok(C.examCheck(D0, s.sessions.at(-1), exo, s.profile).ok);
+// Forme du personnage : rang, départ, puis évolution par les niveaux gagnés dans le rang
+assert.deepEqual([C.formOf(0, 0, 0), C.formOf(0, 1, 2), C.formOf(1, 0, 2), C.formOf(2, 1, 2), C.formOf(7, 1, 1)], ['e1', 'e2p', 'd2', 'cp', 'sss']);
+{ const e = C.emptyState(), n = C.derive(e, exo, now); assert.equal(n.nextForm, 3); assert.ok(!n.plus);
+  const f = C.derive(s, exo, now); assert.ok(f.plus, 'rang E, niveau ' + f.level); assert.equal(C.publicCard(s, f).f, 1);
+  const t = structuredClone(s); t.game = { ...t.game, rank: 1, exams: [{ r: 1, t: now - 2 * C.DAY }] }; const g = C.derive(t, exo, now); assert.ok(g.nextForm > g.level && !g.plus, 'nouveau rang : à gagner de nouveau'); t.game.exams[0].t = now - 58 * C.DAY; assert.ok(C.derive(t, exo, now).plus);
+  const k = C.cleanCard({ ...C.publicCard(s, f), b: 9, f: 'x' }); assert.equal(k.b, 1); assert.equal(k.f, 0); }
 assert.equal(C.recovery(s, exo, now).pecs < 60, true); console.log('OK', { power: D.power, level: D.level, streak: D.streak, prs: D.prs.length, ligue: l.total });

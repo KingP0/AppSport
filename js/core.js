@@ -31,6 +31,11 @@ export const weekKey = (t) => { const d = new Date(t); d.setHours(12, 0, 0, 0); 
 const shiftWeek = (k, n) => { const d = new Date(parseDay(k)); d.setDate(d.getDate() + 7 * n); return dayKey(d); };
 export const prevMonth = (k) => { const [y, m] = k.split('-').map(Number); return monthKey(new Date(y, m - 2, 1, 12)); };
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// ---------- Forme du personnage ----------
+/** Niveaux à gagner depuis l'arrivée au rang pour que le corps évolue encore, avant le rang suivant. */
+export const FORM_STEP = [2, 3, 4, 4, 5, 5, 6];
+/** Nom de fichier de la forme. b : départ mince (1) ou en surpoids (2), les deux se rejoignent au rang C. */
+export const formOf = (r, plus, b) => RANKS[r].toLowerCase() + (r < 2 ? (b === 2 ? 2 : 1) : '') + (plus && r < 7 ? 'p' : '');
 export const rankOf = (score) => { let r = 0; for (let i = 0; i < 8; i++) if (score >= RANK_MIN[i]) r = i; return r; };
 
 // ---------- Force ----------
@@ -95,7 +100,8 @@ export function derive(state, exo, now = Date.now()) {
   const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
   const items = [...state.sessions.map((s) => ({ t: s.start, s })), ...state.cardio.map((c) => ({ t: c.date, c }))].sort((a, b) => a.t - b.t);
   const bws = [...state.measures].filter((m) => m.bw).sort((a, b) => a.date - b.date);
-  let xp = 0;
+  let xp = 0, xpRank = 0;
+  const lastExam = Math.max(0, ...(state.game.exams || []).map((x) => x.t || 0));
   const pr = (o) => { D.prs.push(o); return 40; };
   for (const { t, s, c } of items) {
     const dk = dayKey(t), wk = weekKey(t);
@@ -130,7 +136,7 @@ export function derive(state, exo, now = Date.now()) {
       else if (cb.n && c.km > cb.km) { gain += pr({ t, sport: c.sport, dist: 1, v: c.km, prev: cb.km, cid: c.id, km: c.km, min: c.min }); prs++; }
       cb.sc = Math.max(cb.sc, sc); cb.km = Math.max(cb.km, c.km || 0); cb.n++;
     }
-    gain = Math.round(Math.min(gain, 800)); xp += gain;
+    gain = Math.round(Math.min(gain, 800)); xp += gain; if (t <= lastExam) xpRank += gain;
     const info = { xp: gain, dmg: Math.round(dmg), sets: nset, prs };
     if (s) D.sess[s.id] = info; else D.card[c.id] = info;
     D.dmg += dmg; D.dmgMonth[monthKey(t)] = (D.dmgMonth[monthKey(t)] || 0) + dmg;
@@ -138,11 +144,14 @@ export function derive(state, exo, now = Date.now()) {
     dd.dmg += dmg; dd.xp += gain; dd.sets += nset; dd.n++; dd.min += c ? c.min || 0 : s.end ? Math.min(240, (s.end - s.start) / 6e4) : 0; if (c) dd.cardio = (dd.cardio || 0) + (c.min || 0);
     (D.weeks[wk] ||= new Set()).add(dk);
   }
-  for (const q of Object.values(state.quests)) { const n = q.q.filter((x) => x.done).length; D.questXp += n * 30 + (n === q.q.length && n ? 40 : 0); }
+  for (const [d, q] of Object.entries(state.quests)) { const n = q.q.filter((x) => x.done).length, g = n * 30 + (n === q.q.length && n ? 40 : 0); D.questXp += g; if (lastExam && d <= dayKey(lastExam)) xpRank += g; }
   // Boss mensuels vaincus
   D.bossWins = Object.keys(D.dmgMonth).filter((m) => D.dmgMonth[m] >= bossHp(D, m, p));
   xp += D.questXp + D.bossWins.length * 300 + (state.game.exams || []).length * 250;
   D.xp = Math.round(xp); D.level = levelFromXp(xp);
+  // Le corps évolue à chaque rang, puis encore une fois au bout de quelques niveaux dans ce rang
+  if (lastExam) xpRank += D.bossWins.filter((m) => m < monthKey(lastExam)).length * 300 + state.game.exams.length * 250;
+  const rk = state.game.rank; D.nextForm = rk < 7 ? levelFromXp(xpRank) + FORM_STEP[rk] : 0; D.plus = rk < 7 && D.level >= D.nextForm;
   D.xpIn = D.xp - xpForLevel(D.level); D.xpNeed = xpForLevel(D.level + 1) - xpForLevel(D.level);
   // Muscles
   D.muscle = Object.fromEntries(Object.keys(MUSCLES).map((m) => [m, 0]));
@@ -305,14 +314,14 @@ export function leagueScore(D) {
 /** Seules ces données sont partagées avec les amis : ni poids, ni séances, ni mensurations. */
 export function publicCard(state, D) {
   const l = leagueScore(D), m = monthKey(D.now);
-  return { v: 1, i: state.profile.pid, n: (state.profile.name || 'Anonyme').slice(0, 20), k: state.profile.kind, r: state.game.rank, l: D.level, t: state.profile.title || '', s: [l.base, l.prog, l.reg], w: D.streak, m, d: Math.round(D.dmgMonth[m] || 0), at: D.now };
+  return { v: 1, i: state.profile.pid, n: (state.profile.name || 'Anonyme').slice(0, 20), k: state.profile.kind, r: state.game.rank, l: D.level, b: state.profile.start === 2 ? 2 : 1, f: D.plus ? 1 : 0, t: state.profile.title || '', s: [l.base, l.prog, l.reg], w: D.streak, m, d: Math.round(D.dmgMonth[m] || 0), at: D.now };
 }
 /** Les cartes viennent d'autres personnes : on n'accepte que des types et des bornes connus. */
 export function cleanCard(c) {
   if (!c || typeof c !== 'object' || c.v !== 1 || !/^[a-z0-9]{6,24}$/.test(c.i)) return null;
   const num = (x, max) => (Number.isFinite(x) ? clamp(Math.round(x), 0, max) : 0);
   const s = Array.isArray(c.s) ? c.s : [];
-  return { v: 1, i: c.i, n: String(c.n || 'Anonyme').slice(0, 20), k: c.k === 'f' ? 'f' : 'm', r: num(c.r, 7), l: num(c.l, 999), t: FEATS.some((f) => f.id === c.t) ? c.t : '', s: [num(s[0], 400), num(s[1], 300), num(s[2], 300)], w: num(c.w, 999), m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', d: num(c.d, 1e8), at: num(c.at, 4e12) };
+  return { v: 1, i: c.i, n: String(c.n || 'Anonyme').slice(0, 20), k: c.k === 'f' ? 'f' : 'm', r: num(c.r, 7), l: num(c.l, 999), b: c.b === 2 ? 2 : 1, f: c.f === 1 ? 1 : 0, t: FEATS.some((f) => f.id === c.t) ? c.t : '', s: [num(s[0], 400), num(s[1], 300), num(s[2], 300)], w: num(c.w, 999), m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', d: num(c.d, 1e8), at: num(c.at, 4e12) };
 }
 
 // ---------- Programmes ----------
@@ -342,4 +351,4 @@ export const PROGRAMS = [
 ];
 
 const newPid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('');
-export const emptyState = () => ({ v: 1, profile: { name: '', kind: 'm', scale: 'm', bw: 75, target: 3, rest: 120, title: '', birth: 0, hrmax: 0, on: false, pid: newPid() }, sessions: [], cardio: [], routines: [], plan: {}, custom: [], measures: [], quests: {}, game: { rank: 0, exams: [], seen: [], trial: null }, friends: [], active: null, del: {}, upd: 0 });
+export const emptyState = () => ({ v: 1, profile: { name: '', kind: 'm', start: 0, scale: 'm', bw: 75, target: 3, rest: 120, title: '', birth: 0, hrmax: 0, on: false, pid: newPid() }, sessions: [], cardio: [], routines: [], plan: {}, custom: [], measures: [], quests: {}, game: { rank: 0, exams: [], seen: [], trial: null }, friends: [], active: null, del: {}, upd: 0 });

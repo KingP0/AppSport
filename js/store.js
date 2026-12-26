@@ -27,7 +27,7 @@ export function normalize(raw) {
   const muscles = (a) => (Array.isArray(a) ? a.filter((m) => Object.hasOwn(MUSCLES, m)) : []);
   const s = {
     ...e, upd: num(raw.upd, T),
-    profile: { ...e.profile, name: str(p.name, 20), kind: p.kind === 'f' ? 'f' : 'm', scale: p.scale === 'f' ? 'f' : 'm', bw: num(p.bw, 350) || 75, target: Math.min(7, Math.max(1, Math.round(num(p.target)) || 3)), rest: Math.round(num(p.rest, 900)) || 120, birth: Math.round(num(p.birth, 2100)), hrmax: Math.round(num(p.hrmax, 240)), title: feat(p.title) ? p.title : '', on: !!p.on, pid: /^[a-z0-9]{6,24}$/.test(p.pid) ? p.pid : e.profile.pid },
+    profile: { ...e.profile, name: str(p.name, 20), kind: p.kind === 'f' ? 'f' : 'm', start: p.start === 1 || p.start === 2 ? p.start : 0, scale: p.scale === 'f' ? 'f' : 'm', bw: num(p.bw, 350) || 75, target: Math.min(7, Math.max(1, Math.round(num(p.target)) || 3)), rest: Math.round(num(p.rest, 900)) || 120, birth: Math.round(num(p.birth, 2100)), hrmax: Math.round(num(p.hrmax, 240)), title: feat(p.title) ? p.title : '', on: !!p.on, pid: /^[a-z0-9]{6,24}$/.test(p.pid) ? p.pid : e.profile.pid },
     game: { rank: Math.min(7, Math.round(num(g.rank))), exams: arr(g.exams).map((x) => ({ r: num(x.r, 7), t: num(x.t, T) })), seen: Array.isArray(g.seen) ? g.seen.filter(feat) : [], trial: num(g.trial, T) || null },
     sessions: arr(raw.sessions).filter((x) => okId(x) && num(x.start)).map(sess),
     active: raw.active && okId(raw.active) ? { ...sess(raw.active), edit: !!raw.active.edit } : null,

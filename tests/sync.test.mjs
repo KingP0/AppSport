@@ -3,7 +3,7 @@ const salt = crypto.getRandomValues(new Uint8Array(16)), k = await deriveKey('un
 const box = await seal(s, k, salt); assert.ok(!JSON.stringify(box).includes('SECRETNAME')); assert.deepEqual(await unseal(box, k), s);
 await assert.rejects(unseal(box, await deriveKey('autre', salt, 1000)), /incorrecte/); assert.notEqual((await seal(s, k, salt)).iv, box.iv);
 const a = normalize({ ...emptyState(), upd: 5, sessions: [{ id: 'a', start: 1, ex: [] }, { id: 'x', start: 3, ex: [] }] }), b = normalize({ ...emptyState(), upd: 9, del: { x: 9 }, sessions: [{ id: 'b', start: 2, ex: [] }] });
-assert.deepEqual(merge(a, b).sessions.map((q) => q.id), ['a', 'b']); assert.equal(normalize({ v: 2 }), null); assert.equal(normalize({ ...emptyState(), sessions: [{ id: '"><img>', start: 1 }] }).sessions.length, 0);
+assert.deepEqual(merge(a, b).sessions.map((q) => q.id), ['a', 'b']); assert.equal(normalize({ v: 2 }), null); assert.equal(normalize({ ...emptyState(), profile: { start: '2' } }).profile.start, 0); assert.equal(normalize({ ...emptyState(), profile: { start: 2 } }).profile.start, 2); assert.equal(normalize({ ...emptyState(), sessions: [{ id: '"><img>', start: 1 }] }).sessions.length, 0);
 const v = (x) => normalize({ ...emptyState(), ...x });
 assert.equal(merge(v({ upd: 9, cardio: [{ id: 'r', date: 1, sport: 'run', km: 5, min: 30, u: 1 }] }), v({ upd: 5, cardio: [{ id: 'r', date: 1, sport: 'run', km: 5.5, min: 30, u: 4 }] })).cardio[0].km, 5.5);
 assert.equal(merge(v({ upd: 9, routines: [{ id: 'z', n: 'Z', ex: [], u: 8 }] }), v({ upd: 5, del: { z: 5 } })).routines.length, 1);

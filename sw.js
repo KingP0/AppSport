@@ -1,7 +1,10 @@
 // Hors ligne. Les fichiers de l'app : réseau d'abord (mises à jour immédiates), cache en secours. Les images : cache d'abord.
-const V = 'appsport-v1', IMG = 'appsport-img-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/core.js', 'js/store.js', 'js/sync.js', 'js/art.js', 'js/ui.js', 'vendor/qrcode.mjs', 'data/exercises.json', 'fonts/chakra-petch-latin-500-normal.woff2', 'fonts/chakra-petch-latin-700-normal.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'img/icon-192.png', ...[0, 1, 2, 3].map((i) => `img/boss/${i}.webp`), ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [`img/hero/m${i}.webp`, `img/hero/f${i}.webp`])];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
+const V = 'appsport-v2', IMG = 'appsport-img-v1';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/core.js', 'js/store.js', 'js/sync.js', 'js/art.js', 'js/ui.js', 'js/heros.js', 'js/carte.js', 'vendor/qrcode.mjs', 'data/exercises.json', 'fonts/chakra-petch-latin-500-normal.woff2', 'fonts/chakra-petch-latin-700-normal.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'img/icon-192.png', ...[0, 1, 2, 3].map((i) => `img/boss/${i}.webp`)];
+// Toutes les formes du personnage, pour qu'il évolue aussi sans réseau. Une image qui manque ne bloque pas l'installation.
+const HEROS = ['m', 'f'].flatMap((k) => ['e1', 'e2', 'd1', 'd2', 'c', 'b', 'a', 's', 'ss', 'sss'].flatMap((r) => (r === 'sss' ? [r] : [r, r + 'p']).map((n) => `img/hero/${k}-${n}.webp`)));
+const neuf = (u) => new Request(u, { cache: 'reload' });
+self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then(async (c) => { await c.addAll(SHELL.map(neuf)); await Promise.allSettled(HEROS.map((u) => c.add(neuf(u)))); }).then(() => self.skipWaiting())));
 // Ne supprime que NOS anciens caches : d'autres apps vivent sur la même adresse github.io.
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('appsport-') && n !== V && n !== IMG).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
