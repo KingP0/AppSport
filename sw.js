@@ -1,6 +1,6 @@
 // Hors ligne. Les fichiers de l'app : réseau d'abord (mises à jour immédiates), cache en secours. Les images : cache d'abord.
-const V = 'appsport-v2', IMG = 'appsport-img-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/core.js', 'js/store.js', 'js/sync.js', 'js/art.js', 'js/ui.js', 'js/heros.js', 'js/carte.js', 'vendor/qrcode.mjs', 'data/exercises.json', 'fonts/chakra-petch-latin-500-normal.woff2', 'fonts/chakra-petch-latin-700-normal.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'img/icon-192.png', ...[0, 1, 2, 3].map((i) => `img/boss/${i}.webp`)];
+const V = 'appsport-v3', IMG = 'appsport-img-v1';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/core.js', 'js/store.js', 'js/sync.js', 'js/art.js', 'js/ui.js', 'js/heros.js', 'js/carte.js', 'vendor/qrcode.mjs', 'data/exercises.json', 'fonts/chakra-petch-latin-500-normal.woff2', 'fonts/chakra-petch-latin-700-normal.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'img/icon-v2-192.png', ...[0, 1, 2, 3].map((i) => `img/boss/${i}.webp`)];
 // Toutes les formes du personnage, pour qu'il évolue aussi sans réseau. Une image qui manque ne bloque pas l'installation.
 const HEROS = ['m', 'f'].flatMap((k) => ['e1', 'e2', 'd1', 'd2', 'c', 'b', 'a', 's', 'ss', 'sss'].flatMap((r) => (r === 'sss' ? [r] : [r, r + 'p']).map((n) => `img/hero/${k}-${n}.webp`)));
 const neuf = (u) => new Request(u, { cache: 'reload' });

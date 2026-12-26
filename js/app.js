@@ -6,7 +6,7 @@ import { aura, stopAura, bodyMap, muscleMap, lineChart, barChart } from './art.j
 import { FIG } from './heros.js';
 import { $, esc, fr, big, date, uid, parse, mmss, toast, sheet, closeLayer, ask, I } from './ui.js';
 
-const VERSION = '1.1.0', REPO = 'https://github.com/KingP0/AppSport';
+const VERSION = '1.1.1', REPO = 'https://github.com/KingP0/AppSport';
 let S = C.emptyState(), D, EX = [], exMap = new Map(), pick = null, installEvt = null, lastRoute = '', editing = null;
 const ui = { prog: 'vue', arena: 'rang', map: 'rec', muscle: null, bio: { q: '', m: '', e: '', all: false, n: 40 }, cal: C.monthKey(Date.now()) };
 const errors = [];
