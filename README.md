@@ -20,7 +20,7 @@ Ne mets jamais de jeton, de clé de secours, de phrase secrète ni de fichier ex
 | Je veux changer | Fichier |
 |---|---|
 | **Équilibrage** : dégâts, XP, vie des boss, raid | `REG`, tout en haut de `js/core.js`, une ligne par réglage |
-| Seuils des rangs, quêtes, succès, programmes | `js/core.js` |
+| Seuils des rangs, quêtes (`makeQuests`), succès (`F`), programmes | `js/core.js` |
 | Niveaux à gagner pour que le corps évolue dans un rang | `FORM_STEP` dans `js/core.js` |
 | Textes et écrans | `js/app.js` |
 | Couleurs et mise en page | `css/style.css` |
@@ -35,7 +35,7 @@ Chaque image s'appelle `m-` ou `f-`, puis la forme : `e1` et `d1` pour le dépar
 
 ## Tester
 ```
-node tests/core.test.mjs && node tests/sync.test.mjs
+node tests/core.test.mjs && node tests/regles.test.mjs && node tests/sync.test.mjs
 python3 -m http.server      # puis http://localhost:8000
 python3 tests/e2e.py 390 844 captures   # parcours complet, Chrome et Playwright requis
 python3 tests/regressions.py            # sauvegarde, remise à zéro, plusieurs téléphones, GitHub simulé

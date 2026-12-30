@@ -130,6 +130,8 @@ with sync_playwright() as p:
     raid=lambda pg:pg.evaluate("async()=>{const D=await import('./js/store.js'),C=await import('./js/core.js');const s=await D.get('state'),e=await(await fetch('data/exercises.json')).json(),m=Object.fromEntries(e.map(x=>[x.id,x]));const k=C.monthKey(Date.now()),d=C.derive(s,i=>m[i]);return {r:s.raid[k]||null,share:C.raidShare(d,k),dmg:d.raidMonth[k]||0,xp:d.xp}}")
     def combats(pg):rouvre(pg);go(pg,'arene');pg.click('[data-x=combats]');pg.wait_for_timeout(500);return pg.locator('.boss').last.inner_text()
     ajoute(b1,code(a));b1.wait_for_timeout(500);ajoute(d,code(a));d.wait_for_timeout(500);rouvre(a);assert noms(a)==['Bruno','Dora'];t=combats(a);assert "M'inscrire" in t and "Personne n'est inscrit" in t
+    # vie fixée pour que chacun soit à mi-chemin de sa part, quel que soit le jour où le test tourne
+    for x in(a,b1):x.evaluate("async()=>{const D=await import('./js/store.js'),C=await import('./js/core.js');const s=await D.get('state'),e=await(await fetch('data/exercises.json')).json(),m=Object.fromEntries(e.map(x=>[x.id,x])),k=C.monthKey(Date.now());s.cardio.push({id:'jour1',date:Date.now()-5e3,sport:'run',km:8,min:45,hr:0});s.hp={[k]:Math.round(C.derive(s,i=>m[i]).raidMonth[k]/C.REG.raidDur/.5)};s.upd=Date.now();await D.set('state',s)}")
     for x in(a,b1):combats(x);x.click('[data-a=joinraid]');x.wait_for_timeout(700);assert raid(x)['r']['in'] and not x.locator('[data-a=joinraid]').count()
     t=combats(a);assert 'Bruno' in t and 'Dora' not in t and '2 joueurs actifs' in t;ok('raid : inscription visible chez l\'ami, un ami non inscrit ne compte pas')
     x0=raid(a)['xp'];part=raid(a);plus=int(part['share']/600)

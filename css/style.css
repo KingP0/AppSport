@@ -78,3 +78,6 @@ nav{position:fixed;z-index:10;left:0;right:0;bottom:0;background:var(--encre);bo
 @media (max-width:350px){.set{grid-template-columns:22px 1fr 1fr 52px 46px;gap:5px}.st .num{font-size:20px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 .paste{display:flex;gap:8px;align-items:stretch}.paste input{flex:1;min-width:0}.paste .bt{flex:none}.sec{-webkit-text-security:disc}p.red{color:var(--rouge)}
+.tab{width:100%;border-collapse:collapse;font-size:14px}.tab th,.tab td{padding:7px 3px;text-align:right;border-bottom:1px solid var(--trait);white-space:nowrap}.tab th:first-child{text-align:left}.tab thead th{color:var(--gris);font-weight:600;font-size:13px}.tab .on{background:var(--fen2)}
+.cat summary{display:flex;align-items:center;min-height:48px;gap:8px;cursor:pointer;border-top:1px solid var(--trait);font-weight:600}.cat summary::-webkit-details-marker{display:none}.cat summary::after{content:'';width:8px;height:8px;border:solid var(--neon);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px}.cat[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.cat summary .g{flex:1}.feats .q,.cat .q{padding:8px 0}.feats .q .g,.cat .q .g{gap:3px}.feats .bar,.cat .bar{display:block;margin-top:3px}
