@@ -84,3 +84,4 @@ nav{position:fixed;z-index:10;left:0;right:0;bottom:0;background:var(--encre);bo
 .hexa{display:block;width:100%;height:auto;max-width:360px;margin:0 auto}.hg{fill:none;stroke:var(--trait);stroke-width:1}.hp{fill:color-mix(in srgb,var(--ac) 38%,transparent);stroke:var(--ac);stroke-width:2.5;stroke-linejoin:round}.hl{fill:var(--gris);font:500 12px Barlow}.hv{fill:#f4f0ff;font:700 17px Chakra}.hv.z{fill:var(--gris)}
 .puis{align-items:baseline}.puis .num{font-size:32px;margin-right:4px}.puisq{display:grid;gap:8px;width:100%;text-align:left;color:inherit}.puisq+.xp{margin-top:0}
 @media(max-width:379px){.seg button:nth-child(5),.seg button:has(~button:nth-child(5)){font-size:13px;padding:4px 2px}}
+.raidbt{display:block;width:100%;text-align:left;color:inherit}.boss .badge{text-shadow:none}

@@ -89,7 +89,7 @@ export async function connect(token, secret, state, neuf) {
 /** Jeton expiré : on en met un nouveau, tout le reste est gardé. */
 export async function renew(token) { await listAll(token); const [tiv, tct] = await lock(cfg.key, token); Object.assign(cfg, { tiv, tct, err: '', auth: false, kept: 0 }); tok = token; await set('sync', cfg); }
 /** Supprime la sauvegarde et la carte de classement sur GitHub, puis oublie la connexion. */
-export async function erase() { await busy?.catch(() => {}); for (const id of [cfg.save, cfg.card]) if (id) try { await gh('/gists/' + id, { method: 'DELETE' }); } catch (e) { if (!e.nf) throw e; } await disconnect(); }
+export async function erase() { await busy?.catch(() => {}); await quitHub().catch(() => {}); for (const id of [cfg.save, cfg.card]) if (id) try { await gh('/gists/' + id, { method: 'DELETE' }); } catch (e) { if (!e.nf) throw e; } await disconnect(); }
 export async function disconnect() { cfg = null; tok = null; sec = null; await del('sync'); }
 
 async function writeCard(obj) { try { cfg.card = (await write(cfg.card, F_CARD, obj, D_CARD)).id; } catch (e) { if (!e.nf) throw e; cfg.card = (await write(await relocate(F_CARD), F_CARD, obj, D_CARD)).id; } }
@@ -138,4 +138,37 @@ export async function readFriend(code, login) {
   if (/^G\.[0-9a-f]{20,40}$/.test(code)) { const g = await gh('/gists/' + code.slice(2)), c = cleanCard(await readFile(g, F_CARD)); if (login && g.owner?.login !== login) throw Object.assign(new Error('Cette carte n\'est pas à cette personne.'), { nf: 1 }); if (c) return { code, card: c, at: Date.now() }; }
   if (/^S\.[\w-]{20,900}$/.test(code)) { try { const c = cleanCard(JSON.parse(td.decode(unurl(code.slice(2))))); if (c) return { code, card: c, at: c.at }; } catch { /* code illisible */ } }
   throw new Error('Ce code ami n\'est pas valide. Demande à ton ami de te le renvoyer.');
+}
+
+// ---------- Liste commune des joueurs de raids ----------
+// Un Gist public du compte qui héberge l'app. On s'y inscrit en y déposant son code de carte en commentaire, seulement après accord.
+const HUB = 'KingP0', F_HUB = 'appsport-joueurs.json', D_HUB = 'AppSport : joueurs des raids. Chaque commentaire est le code public d\'un joueur.';
+let hubId = null;
+/** Trouve la liste. Sur le compte HUB, la crée si elle n'existe pas encore. */
+export async function hub() {
+  if (hubId || !cfg) return hubId;
+  const a = await gh(`/users/${HUB}/gists?per_page=100`); hubId = a.filter((g) => g.files?.[F_HUB] && g.owner?.login === HUB).at(-1)?.id || null; // la plus ancienne, si deux appareils l'ont créée en même temps
+  if (!hubId && cfg.save && !cfg.hub) {
+    if (!cfg.login) cfg.login = (await gh('/gists/' + cfg.save)).owner?.login || '?';
+    if (cfg.login === HUB) { hubId = (await gh('/gists', { method: 'POST', body: JSON.stringify({ description: D_HUB, public: true, files: { [F_HUB]: { content: JSON.stringify({ appsport: 1 }) } } }) })).id; cfg.hub = hubId; }
+    await set('sync', cfg);
+  }
+  return (hubId ||= cfg.hub || null);
+}
+async function hubNotes() { const id = await hub(), out = []; if (id) for (let p = 1; p <= 10; p++) { const a = await gh(`/gists/${id}/comments?per_page=100&page=${p}`); for (const c of a) { const m = String(c.body || '').match(/\bG\.[0-9a-f]{20,40}\b/); if (m && c.user?.login) out.push({ id: c.id, code: m[0], login: c.user.login }); } if (a.length < 100) break; } return out; }
+/** Inscrit ma carte dans la liste, une seule fois. */
+export async function enroll() {
+  const code = liveCode(); if (!code) throw new Error('Ta carte n\'est pas encore en ligne. Réessaie dans un instant.');
+  if (cfg.told === code) return; const id = await hub(); if (!id) throw new Error('La liste des joueurs n\'est pas encore ouverte.');
+  if (!(await hubNotes()).some((x) => x.code === code)) await gh(`/gists/${id}/comments`, { method: 'POST', body: JSON.stringify({ body: 'AppSport : joueur de raids. ' + code }) });
+  cfg.told = code; await set('sync', cfg);
+}
+export const enrolled = () => !!cfg?.told && cfg.told === liveCode();
+async function quitHub() { if (!cfg?.told) return; const id = await hub(); for (const x of await hubNotes()) if (x.code === cfg.told) await gh(`/gists/${id}/comments/${x.id}`, { method: 'DELETE' }); }
+const morts = new Set();
+/** Cartes de tous les joueurs inscrits. Une carte ne compte que si elle appartient au compte qui l'a déposée. */
+export async function players() {
+  const L = [...new Map((await hubNotes()).filter((x) => x.code !== liveCode() && !morts.has(x.code)).map((x) => [x.login, x])).values()].slice(-150), out = [];
+  for (let i = 0; i < L.length; i += 6) await Promise.all(L.slice(i, i + 6).map(async (x) => { try { out.push((await readFriend(x.code, x.login)).card); } catch (e) { if (e.net || e.auth) throw e; morts.add(x.code); } }));
+  return out;
 }

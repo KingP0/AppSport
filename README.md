@@ -8,6 +8,8 @@ Settings → Pages → Source « Deploy from a branch » → `main` / `(root)`. 
 ## Vie privée
 Ce dépôt ne contient que le code. Les données restent sur le téléphone. La sauvegarde optionnelle est chiffrée sur l'appareil (AES-256-GCM, clé dérivée d'un secret par PBKDF2, 600 000 tours), puis envoyée dans un Gist secret du compte GitHub de chaque joueur. La carte de classement n'est pas chiffrée : pseudo, personnage, rang, niveau, titre, série, points, dégâts du mois et participation au raid. Quand quelqu'un ajoute un ami, son app dépose son code ami en commentaire sur la carte de celui-ci, pour que l'ajout marche dans les deux sens. Les amis peuvent donc voir le nom de compte GitHub l'un de l'autre.
 
+Raids à plusieurs : un joueur qui accepte de participer dépose le code de sa carte dans un Gist public du compte KingP0 (`appsport-joueurs.json`). Cette liste et les cartes montrent le compte GitHub, le pseudo, le rang, le niveau, les points et les dégâts, jamais le poids ni les séances. « Tout effacer » retire le joueur de la liste.
+
 Ne mets jamais de jeton, de clé de secours, de phrase secrète ni de fichier exporté dans ce dépôt ou dans une fiche.
 
 ## Sauvegarde et remise à zéro
@@ -20,6 +22,7 @@ Ne mets jamais de jeton, de clé de secours, de phrase secrète ni de fichier ex
 | Je veux changer | Fichier |
 |---|---|
 | **Équilibrage** : dégâts, XP, vie des boss, raid | `REG`, tout en haut de `js/core.js`, une ligne par réglage |
+| Raids du mois : séances demandées, places, XP par rang | `REG.raids` dans `js/core.js` |
 | Seuils des rangs, disciplines (`DISC`), barèmes de calisthénie (`REPS`, `CALI`), quêtes (`makeQuests`), succès (`F`), programmes | `js/core.js` |
 | Niveaux à gagner pour que le corps évolue dans un rang | `FORM_STEP` dans `js/core.js` |
 | Textes et écrans | `js/app.js` |
@@ -35,7 +38,7 @@ Chaque image s'appelle `m-` ou `f-`, puis la forme : `e1` et `d1` pour le dépar
 
 ## Tester
 ```
-node tests/core.test.mjs && node tests/regles.test.mjs && node tests/sync.test.mjs
+node tests/core.test.mjs && node tests/regles.test.mjs && node tests/raids.test.mjs && node tests/sync.test.mjs
 python3 -m http.server      # puis http://localhost:8000
 python3 tests/e2e.py 390 844 captures   # parcours complet, Chrome et Playwright requis
 python3 tests/regressions.py            # sauvegarde, remise à zéro, plusieurs téléphones, GitHub simulé

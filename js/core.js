@@ -27,6 +27,9 @@ export const REG = {
   regularite: 0.08, // part de la régularité dans la puissance
   // Raid
   raidDur: 1.3, min: 0.2, max: 1.2, faible: 1.5, equipe: 2, // part = boss x 1,3 ; minimum pour compter ; plafond par joueur ; bonus de la faiblesse ; joueurs actifs nécessaires
+  // Raids du mois depuis janvier 2027, un réglage par rang de E à SSS
+  raids: { seances: [6, 7, 8, 9, 10, 12, 13, 14], max: [3, 4, 4, 5, 6, 7, 8, 9], xp: [400, 500, 650, 900, 1200, 1600, 2000, 2400], solo: 1.4, facile: 0.1, plancher: 0.6, place: 7 }, // part = tes séances habituelles x séances ; seul : vie x 1,4 ; 10 % plus facile par rang au-dessus ; part minimale ; jours pour garder sa place sans séance
+  // Raid de décembre 2026 (ancienne règle)
   raidXp: 1000, raidRang: 150, parJoueur: 0.05, joueurs: 5, // XP, plus par rang, +5 % par joueur au-delà de 2 (5 au plus)
 };
 /** Règles d'avant janvier 2027 : gardées pour que les victoires déjà obtenues ne changent pas. */
@@ -153,7 +156,7 @@ export const doneSets = (e) => e.sets.filter((s) => s.done && s.r > 0);
 /** Recalcule tout à partir de l'historique : rien n'est stocké en double, donc rien ne peut se désynchroniser. */
 export function derive(state, exo, now = Date.now()) {
   const p = state.profile, scale = p.scale || p.kind || 'm';
-  const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, raidMonth: {}, exams: state.game.exams || [], rank: state.game.rank, hp: state.hp || {}, target: p.target || 3, sids: new Set(state.sessions.map((s) => s.id)), cali: {}, days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
+  const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, raidMonth: {}, exams: state.game.exams || [], rank: state.game.rank, hp: state.hp || {}, target: p.target || 3, sids: new Set(state.sessions.map((s) => s.id)), cali: {}, hits: [], days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
   const items = [...state.sessions.map((s) => ({ t: s.start, s })), ...state.cardio.map((c) => ({ t: c.date, c }))].sort((a, b) => a.t - b.t);
   const bws = [...state.measures].filter((m) => m.bw).sort((a, b) => a.date - b.date);
   let xp = 0, xpRank = 0; D.first = items[0]?.t || 0;
@@ -198,6 +201,7 @@ export function derive(state, exo, now = Date.now()) {
     if (s) D.sess[s.id] = info; else D.card[c.id] = info;
     const own = c && D.sids.has(c.sid); // course ou vélo fait pendant une séance : compté avec elle
     if (own && D.sess[c.sid]) { const i = D.sess[c.sid]; i.xp += gain; i.dmg += info.dmg; i.prs += prs; }
+    if (raid) D.hits.push([t, raid]);
     D.dmg += dmg; { const m = monthKey(t); D.dmgMonth[m] = (D.dmgMonth[m] || 0) + dmg; D.raidMonth[m] = (D.raidMonth[m] || 0) + raid; }
     const dd = (D.days[dk] ||= { dmg: 0, xp: 0, sets: 0, n: 0, min: 0, run: 0 });
     dd.dmg += dmg; dd.xp += gain; dd.sets += nset; if (!own) dd.n++; dd.min += own ? 0 : c ? c.min || 0 : s.end ? Math.min(240, (s.end - s.start) / 6e4) : 0; if (c) dd.cardio = (dd.cardio || 0) + (c.min || 0);
@@ -207,7 +211,8 @@ export function derive(state, exo, now = Date.now()) {
   // Boss mensuels vaincus
   D.bossWins = Object.keys(D.dmgMonth).filter((m) => D.dmgMonth[m] >= bossHp(D, m));
   D.raidWins = Object.entries(state.raid || {}).filter(([m, r]) => r.won && (D.raidMonth[m] || 0) >= REG.min * raidShare(D, m)).map(([m]) => m);
-  const combat = (ok) => D.bossWins.filter(ok).reduce((a, m) => a + bossXp(D, m), 0) + D.raidWins.filter(ok).reduce((a, m) => a + raidXp(D, m, state.raid[m].n), 0);
+  D.rwins = Object.entries(state.raids || {}).flatMap(([m, R]) => Object.entries(R).filter(([, e]) => e.won).map(([k, e]) => ({ m, r: +k, xp: raidGain(+k, raidDmg(D, e, m), e.s, e.n) }))).filter((x) => x.xp);
+  const combat = (ok) => D.rwins.filter((x) => ok(x.m)).reduce((a, x) => a + x.xp, 0) + D.bossWins.filter(ok).reduce((a, m) => a + bossXp(D, m), 0) + D.raidWins.filter(ok).reduce((a, m) => a + raidXp(D, m, state.raid[m].n), 0);
   xp += D.questXp + combat(() => true) + D.exams.length * REG.examen;
   D.xp = Math.round(xp); D.level = levelFromXp(xp);
   // Le corps évolue à chaque rang, puis encore une fois au bout de quelques niveaux dans ce rang
@@ -296,8 +301,8 @@ const vieuxRef = (D, m) => {
   return Math.max(sum / w, ref * 0.35);
 };
 /** Habitudes du joueur au début du mois m : seance (dégâts d'un jour d'entraînement) et n (séances attendues dans le mois). */
-export function habits(D, m) {
-  const t0 = parseDay(m + '-01'), f = D.first ? parseDay(dayKey(D.first)) : 0, ref = REG.seance[rankAt(D, m)], neuf = !f || f >= t0, plan = (D.target * jours(m)) / 7;
+export function habits(D, m, rang = rankAt(D, m)) {
+  const t0 = parseDay(m + '-01'), f = D.first ? parseDay(dayKey(D.first)) : 0, ref = REG.seance[rang], neuf = !f || f >= t0, plan = (D.target * jours(m)) / 7;
   const L = Object.entries(D.days).filter(([d, x]) => x.dmg > 0 && (neuf ? d.startsWith(m) : d < m + '-01' && parseDay(d) >= t0 - REG.jours * DAY)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, x]) => x.dmg), use = neuf ? L.slice(0, 3) : L;
   const seance = use.length ? Math.max(use.reduce((a, b) => a + b, 0) / use.length, ref * REG.bas) : ref;
   if (neuf) return { seance, n: Math.max(REG.debut, (plan * (jours(m) - (f ? new Date(f).getDate() : new Date(D.now).getDate()) + 1)) / jours(m)), prises: L.length, neuf };
@@ -327,6 +332,37 @@ export function raidOf(D, state, cards, m) {
   const L = [line({ n: state.profile.name || 'Toi', q: raidLines(D, state) }, 1), ...cards.map((c) => line(c, 0))].filter(Boolean).sort((a, b) => b.d - a.d), A = L.filter((x) => x.on);
   const hp = A.reduce((a, x) => a + x.share, 0), dmg = A.reduce((a, x) => a + Math.min(x.d, x.share * regOf(m).max), 0), mine = L.find((x) => x.me);
   return { L, n: A.length, hp, left: Math.max(0, hp - dmg), mine, won: A.length >= REG.equipe && dmg >= hp && !!mine?.on };
+}
+// ---------- Raids du mois : trois rangs, seul ou à plusieurs, un à la fois ----------
+export const RAIDS_DES = '2027-01';
+/** Trois raids : un facile, un moyen, un difficile. Les mêmes pour tous, sauf un remplacé si besoin par le rang du joueur. */
+export function raidSet(m, rank) {
+  const i = monthIdx(m), L = [[0, 1, 2][i % 3], [3, 4][i % 2], [5, 6, 7][i % 3]]; if (L.includes(rank)) return L;
+  let k = 0; L.forEach((x, j) => { if (Math.abs(x - rank) < Math.abs(L[k] - rank)) k = j; }); L[k] = rank; return L;
+}
+export const raidBoss = (m, r, set) => (bossOf(m) + 1 + (set.includes(r) ? set.indexOf(r) : r < 3 ? 0 : r < 5 ? 1 : 2)) % 4; // jamais le boss du mois
+/** Part de vie d'un joueur : à son niveau, plus facile s'il dépasse le rang du raid, jamais sous un minimum. */
+export const raidPart = (D, m, r) => { const R = REG.raids, ref = habits(D, m, Math.min(rankAt(D, m), r)).seance * Math.max(0.5, 1 - R.facile * Math.max(0, D.rank - r)); return mille(R.seances[r] * Math.max(ref, REG.seance[r] * R.plancher)); };
+export const raidGain = (r, d, s, n) => (d > 0 ? Math.round(REG.raids.xp[r] * clamp(d / s, 0, REG.max) * (1 + REG.parJoueur * clamp((n || 1) - 2, 0, REG.joueurs))) : 0);
+/** Dégâts faits pendant un raid : du jour de l'inscription (sans ce qui a déjà servi pour un autre raid) à la victoire. */
+export const raidDmg = (D, e, m) => D.hits.reduce((a, [t, d]) => a + (t >= e.f && t <= (e.won || e.out || Infinity) && monthKey(t) === m ? d : 0), 0);
+export const raidStart = (state, now) => Math.max(new Date(now).setHours(0, 0, 0, 0), ...Object.values(state.raids || {}).flatMap((R) => Object.values(R).map((e) => e.won || e.out || 0)));
+const perdue = (inn, d, now) => !d && now - inn > REG.raids.place * DAY; // inscrit sans séance : la place se libère
+/** Le raid en cours, ou null. */
+export function raidNow(D, state, m = monthKey(D.now)) { for (const [k, e] of Object.entries(state.raids?.[m] || {})) if (!e.won && !e.out && !perdue(e.in, raidDmg(D, e, m), D.now)) return { r: +k, e }; return null; }
+const raidPub = (D, state) => { const m = monthKey(D.now); return [prevMonth(m), m].flatMap((k) => Object.entries(state.raids?.[k] || {}).filter(([, e]) => !e.out && !e.solo).map(([r, e]) => [k, +r, e.g, e.in, e.s, Math.round(raidDmg(D, e, k)), e.won ? 1 : 0])); };
+/** Un raid vu par ce joueur : son groupe s'il participe, sinon le premier groupe qui a une place. */
+export function raidView(D, state, cards, m, r) {
+  const R = REG.raids, now = D.now, e = state.raids?.[m]?.[r], d = e ? Math.round(raidDmg(D, e, m)) : 0, me = e && !e.out && (e.won || !perdue(e.in, d, now)) ? { me: 1, i: state.profile.pid, n: state.profile.name || 'Toi', rk: state.game.rank, g: e.g, in: e.in, s: e.s, d, won: !!e.won } : null;
+  const all = cards.flatMap((c) => (c.p || []).filter((x) => x[0] === m && x[1] === r).map((x) => ({ i: c.i, n: c.n, rk: c.r, g: x[2], in: x[3], s: x[4], d: x[5], won: !!x[6] }))).filter((x) => x.won || !perdue(x.in, x.d, now));
+  const groupe = (g) => all.filter((x) => x.g === g), max = R.max[r], ordre = (a, b) => a.in - b.in || (a.i < b.i ? -1 : 1);
+  let libre = 0; while (groupe(libre).length >= max || groupe(libre).some((x) => x.won) || (me && libre === me.g)) libre++;
+  let L = (me ? [...(e.solo ? [] : groupe(me.g)), me] : groupe(libre)).sort(ordre); const trop = !!me && !me.won && L.indexOf(me) >= max; L = L.slice(0, max); if (me?.won && !L.includes(me)) L[max - 1] = me;
+  const A = L.filter((x) => x.d > 0), F = A.filter((x) => x.d >= x.s * REG.min), part = raidPart(D, m, r), lone = A[0] || me || { rk: state.game.rank };
+  // Une part de vie s'ajoute seulement quand le joueur s'y met vraiment : venir une fois ne pénalise pas les autres. Seul, c'est plus dur.
+  const hp = Math.round((F.length ? F.reduce((a, x) => a + x.s, 0) : Math.max(0, ...(A.length ? A : L).map((x) => x.s)) || part) * (A.length <= 1 && lone.rk >= r ? R.solo : 1)), dmg = L.reduce((a, x) => a + x.d, 0);
+  const fini = L.some((x) => !x.me && x.won), won = !!me && !trop && d > 0 && (fini || (dmg >= hp && (A.length > 1 || me.rk >= r)));
+  return { L: L.sort((a, b) => b.d - a.d || ordre(a, b)), me, n: A.length, hp, left: me?.won || won ? 0 : Math.max(1, hp - dmg), won, bouge: !!me && !me.won && (trop || (fini && !d)), libre, max, min: state.game.rank >= r ? 1 : 2, xp: R.xp[r], part };
 }
 export function shadow(D, state, exo) {
   const now = D.now, noon = parseDay(dayKey(now)), win = (a, b) => { const o = { sess: 0, dmg: 0, sets: 0, min: 0 }; for (const [k, d] of Object.entries(D.days)) { const age = Math.round((noon - parseDay(k)) / DAY); if (age >= a && age < b) { o.sess++; o.dmg += d.dmg; o.sets += d.sets; o.min += d.cardio || 0; } } return o; };
@@ -438,7 +474,7 @@ const F = {
   course: [['r5', 'Premier 5 km', 'Cours 5 km d\'une traite', (X) => X.max.run, 5, 'km'], ['r10', 'Coureur', 'Cours 10 km d\'une traite', (X) => X.max.run, 10, 'km'], ['r21', 'Semi-marathonien', 'Cours 21,1 km d\'une traite', (X) => X.max.run, 21.09, 'km'], ['r42', 'Marathonien', 'Cours 42,2 km d\'une traite', (X) => X.max.run, 42.19, 'km'], ['r100', 'Avaleur de bitume', 'Cumule 100 km de course', (X) => X.km.run, 100, 'km'], ['r500', 'Semelles usées', 'Cumule 500 km de course', (X) => X.km.run, 500, 'km'], ['r1000', 'Mille bornes', 'Cumule 1 000 km de course', (X) => X.km.run, 1000, 'km'],
     ['v530', 'Bon rythme', 'Cours 5 km en moins de 30 minutes', (X) => X.v5 <= 30, 1], ['v525', 'Foulée rapide', 'Cours 5 km en moins de 25 minutes', (X) => X.v5 <= 25, 1], ['v520', 'Flèche', 'Cours 5 km en moins de 20 minutes', (X) => X.v5 <= 20, 1], ['v1050', 'Dix en cinquante', 'Cours 10 km en moins de 50 minutes', (X) => X.v10 <= 50, 1], ['v1040', 'Supersonique', 'Cours 10 km en moins de 40 minutes', (X) => X.v10 <= 40, 1], ['w100', 'Grand marcheur', 'Cumule 100 km de marche', (X) => X.km.walk, 100, 'km']],
   sports: [['b50', 'Sortie longue', 'Roule 50 km d\'une traite', (X) => X.max.bike, 50, 'km'], ['b101', 'Cent d\'un coup', 'Roule 100 km d\'une traite', (X) => X.max.bike, 100, 'km'], ['b100', 'Rouleur', 'Cumule 100 km de vélo', (X) => X.km.bike, 100, 'km'], ['b1000', 'Grand tour', 'Cumule 1 000 km de vélo', (X) => X.km.bike, 1000, 'km'], ['sw1', 'Nageur', 'Nage 1 km d\'une traite', (X) => X.max.swim, 1, 'km'], ['sw3', 'Grand bain', 'Nage 3 km d\'une traite', (X) => X.max.swim, 3, 'km'], ['sw20', 'Dauphin', 'Cumule 20 km de natation', (X) => X.km.swim, 20, 'km'], ['row5', 'Galérien', 'Rame 5 km d\'une traite', (X) => X.max.row, 5, 'km'], ['tri', 'Triathlète', 'Cours, roule et nage dans la même semaine', (X) => X.tri, 1], ['hyb', 'Hybride', '50 de force et 50 d\'endurance', (X) => Math.min(X.str, X.end), 50]],
-  combat: [['boss1', 'Tueur de boss', 'Vaincs un boss mensuel', (X) => X.boss, 1], ['boss3', 'Chasseur', 'Vaincs 3 boss mensuels', (X) => X.boss, 3], ['boss6', 'Fléau des colosses', 'Vaincs 6 boss mensuels', (X) => X.boss, 6], ['boss12', 'Exterminateur', 'Vaincs 12 boss mensuels', (X) => X.boss, 12], ['boss4', 'Tableau complet', 'Vaincs les 4 boss différents', (X) => X.boss4, 4], ['raid1', 'Frères d\'armes', 'Gagne un raid entre amis', (X) => X.raid, 1], ['raid5', 'Chef de meute', 'Gagne 5 raids entre amis', (X) => X.raid, 5], ['ami1', 'Rival', 'Ajoute un ami', (X) => X.amis, 1], ['ami5', 'Bande organisée', 'Ajoute 5 amis', (X) => X.amis, 5]],
+  combat: [['boss1', 'Tueur de boss', 'Vaincs un boss mensuel', (X) => X.boss, 1], ['boss3', 'Chasseur', 'Vaincs 3 boss mensuels', (X) => X.boss, 3], ['boss6', 'Fléau des colosses', 'Vaincs 6 boss mensuels', (X) => X.boss, 6], ['boss12', 'Exterminateur', 'Vaincs 12 boss mensuels', (X) => X.boss, 12], ['boss4', 'Tableau complet', 'Vaincs les 4 boss différents', (X) => X.boss4, 4], ['raid1', 'Frères d\'armes', 'Gagne un raid', (X) => X.raid, 1], ['raid5', 'Chef de meute', 'Gagne 5 raids', (X) => X.raid, 5], ['ami1', 'Rival', 'Ajoute un ami', (X) => X.amis, 1], ['ami5', 'Bande organisée', 'Ajoute 5 amis', (X) => X.amis, 5]],
   jeu: [['q10', 'Serviable', 'Accomplis 10 quêtes', (X) => X.q, 10], ['q100', 'Aventurier', 'Accomplis 100 quêtes', (X) => X.q, 100], ['q500', 'Héros du quotidien', 'Accomplis 500 quêtes', (X) => X.q, 500], ['qp7', 'Sans une miette', 'Accomplis les 3 quêtes du jour, 7 fois', (X) => X.qp, 7], ['qp50', 'Perfectionniste', 'Accomplis les 3 quêtes du jour, 50 fois', (X) => X.qp, 50], ['pl10', 'Parole tenue', 'Termine 10 séances prévues', (X) => X.plan, 10], ['pl50', 'Discipline absolue', 'Termine 50 séances prévues', (X) => X.plan, 50],
     ['l10', 'Niveau 10', 'Atteins le niveau 10', (X) => X.lvl, 10], ['l25', 'Niveau 25', 'Atteins le niveau 25', (X) => X.lvl, 25], ['l50', 'Niveau 50', 'Atteins le niveau 50', (X) => X.lvl, 50], ['rD', 'Rang D', 'Atteins le rang D', (X) => X.rank, 1], ['rC', 'Rang C', 'Atteins le rang C', (X) => X.rank, 2], ['rB', 'Rang B', 'Atteins le rang B', (X) => X.rank, 3], ['rA', 'Rang A', 'Atteins le rang A', (X) => X.rank, 4], ['rS', 'Rang S', 'Atteins le rang S', (X) => X.rank, 5], ['rSS', 'Rang SS', 'Atteins le rang SS', (X) => X.rank, 6], ['rSSS', 'Rang SSS', 'Atteins le rang SSS', (X) => X.rank, 7]],
   rare: [['tot', 'Avant le soleil', 'Commence une séance avant 7 h', (X) => X.matin, 1], ['tot10', 'Lève-tôt', 'Commence 10 séances avant 7 h', (X) => X.matin, 10], ['nuit', 'Oiseau de nuit', 'Commence une séance après 22 h', (X) => X.soir, 1], ['we', 'Pas de week-end', 'Entraîne-toi un samedi et le dimanche qui suit', (X) => X.we, 1], ['jan', 'Bonne résolution', 'Entraîne-toi un 1er janvier', (X) => X.jan, 1], ['noel', 'Même à Noël', 'Entraîne-toi un 25 décembre', (X) => X.noel, 1], ['all', 'De la tête aux pieds', 'Travaille 10 groupes musculaires dans la même semaine', (X) => X.mSem, 10], ['long', 'Endurance de fer', 'Tiens 2 heures d\'endurance d\'une traite', (X) => X.cmax, 120, 'min']],
@@ -463,7 +499,7 @@ export function featStats(D, state, exo = () => null) {
   return { n: state.sessions.length + state.cardio.filter((c) => !D.sids.has(c.sid)).length, h: Object.values(D.days).reduce((a, d) => a + d.min, 0) / 60, mix: mixS.size, w, mois: Math.max(0, ...Object.values(mois)), pause: +days.some((d, i) => i && parseDay(d) - parseDay(days[i - 1]) >= 14.5 * DAY),
     pr: D.prs.length, prSess: Math.max(0, ...Object.values(prs)), bench, squat, dead, tot: bench && squat && dead ? bench + squat + dead : 0, mil: best('Standing_Military_Press'), kmax, m35: Object.values(D.muscle).filter((x) => x >= 35).length,
     pull: reps('Pullups', 'Chin-Up'), push: reps('Pushups'), dip: reps('Dips_-_Chest_Version', 'Dips_-_Triceps_Version'), plank: reps('Plank'), dmg: D.dmg, dmax: Math.max(0, ...Object.values(D.days).map((d) => d.dmg)), sets: D.sets, reps: nrep, setMax, nex: Object.keys(D.hist).length,
-    km: D.km, max, v5, v10, cmax, tri: +Object.values(sports).some((x) => ['run', 'bike', 'swim'].every((y) => x.has(y))), str: D.strength, end: D.endurance, boss: D.bossWins.length, boss4: new Set(D.bossWins.map(bossOf)).size, raid: D.raidWins.length, amis: state.friends.length,
+    km: D.km, max, v5, v10, cmax, tri: +Object.values(sports).some((x) => ['run', 'bike', 'swim'].every((y) => x.has(y))), str: D.strength, end: D.endurance, boss: D.bossWins.length, boss4: new Set(D.bossWins.map(bossOf)).size, raid: D.raidWins.length + D.rwins.length, amis: state.friends.length,
     q: done.length, qp: qs.filter((q) => q.q.length && q.q.every((x) => x.done)).length, plan: done.filter((x) => x.k === 'plan' || x.k === 'sport').length, lvl: D.level, rank: state.game.rank, matin, soir, we: +days.some((d) => dow(parseDay(d)) === 5 && D.days[dayKey(parseDay(d) + DAY)]), jan: has(/-01-01$/), noel: has(/-12-25$/), mSem: Math.max(0, ...Object.values(sem).map((x) => x.size)) };
 }
 /** Avancement de tous les succès : { id: {v, ok} }. */
@@ -482,14 +518,14 @@ export function leagueScore(D) {
 /** Seules ces données sont partagées avec les amis : ni poids, ni séances, ni mensurations. */
 export function publicCard(state, D) {
   const l = leagueScore(D), m = monthKey(D.now);
-  return { v: 1, i: state.profile.pid, n: (state.profile.name || 'Anonyme').slice(0, 20), k: state.profile.kind, r: state.game.rank, l: D.level, b: state.profile.start === 2 ? 2 : 1, f: D.plus ? 1 : 0, t: state.profile.title || '', s: [l.base, l.prog, l.reg], w: D.streak, m, d: Math.round(D.dmgMonth[m] || 0), q: raidLines(D, state), at: D.now };
+  return { v: 1, i: state.profile.pid, n: (state.profile.name || 'Anonyme').slice(0, 20), k: state.profile.kind, r: state.game.rank, l: D.level, b: state.profile.start === 2 ? 2 : 1, f: D.plus ? 1 : 0, t: state.profile.title || '', s: [l.base, l.prog, l.reg], w: D.streak, m, d: Math.round(D.dmgMonth[m] || 0), q: raidLines(D, state), p: raidPub(D, state), at: D.now };
 }
 /** Les cartes viennent d'autres personnes : on n'accepte que des types et des bornes connus. */
 export function cleanCard(c) {
   if (!c || typeof c !== 'object' || c.v !== 1 || !/^[a-z0-9]{6,24}$/.test(c.i)) return null;
   const num = (x, max) => (Number.isFinite(x) ? clamp(Math.round(x), 0, max) : 0);
   const s = Array.isArray(c.s) ? c.s : [];
-  return { v: 1, i: c.i, n: String(c.n || 'Anonyme').slice(0, 20), k: c.k === 'f' ? 'f' : 'm', r: num(c.r, 7), l: num(c.l, 999), b: c.b === 2 ? 2 : 1, f: c.f === 1 ? 1 : 0, t: FEATS.some((f) => f.id === c.t) ? c.t : '', s: [num(s[0], 400), num(s[1], 300), num(s[2], 300)], w: num(c.w, 999), m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', d: num(c.d, 1e8), q: (Array.isArray(c.q) ? c.q : []).filter((x) => Array.isArray(x) && /^\d{4}-\d\d$/.test(x[0])).slice(0, 2).map((x) => [x[0], Math.max(1e4, num(x[1], 3e6)), num(x[2], 1e8)]), at: num(c.at, 4e12) };
+  return { v: 1, i: c.i, n: String(c.n || 'Anonyme').slice(0, 20), k: c.k === 'f' ? 'f' : 'm', r: num(c.r, 7), l: num(c.l, 999), b: c.b === 2 ? 2 : 1, f: c.f === 1 ? 1 : 0, t: FEATS.some((f) => f.id === c.t) ? c.t : '', s: [num(s[0], 400), num(s[1], 300), num(s[2], 300)], w: num(c.w, 999), m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', d: num(c.d, 1e8), q: (Array.isArray(c.q) ? c.q : []).filter((x) => Array.isArray(x) && /^\d{4}-\d\d$/.test(x[0])).slice(0, 2).map((x) => [x[0], Math.max(1e4, num(x[1], 3e6)), num(x[2], 1e8)]), p: (Array.isArray(c.p) ? c.p : []).filter((x) => Array.isArray(x) && /^\d{4}-\d\d$/.test(x[0])).slice(0, 12).map((x) => [x[0], num(x[1], 7), num(x[2], 99), num(x[3], 4e12), Math.max(1e4, num(x[4], 3e6)), num(x[5], 1e8), x[6] ? 1 : 0]), at: num(c.at, 4e12) };
 }
 
 // ---------- Programmes ----------
@@ -519,4 +555,4 @@ export const PROGRAMS = [
 ];
 
 const newPid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('');
-export const emptyState = () => ({ v: 1, profile: { name: '', kind: 'm', start: 0, scale: 'm', bw: 75, target: 3, rest: 120, title: '', birth: 0, hrmax: 0, on: false, pid: newPid() }, sessions: [], cardio: [], routines: [], plan: {}, custom: [], measures: [], quests: {}, game: { rank: 0, exams: [], seen: [], trial: null }, friends: [], raid: {}, hp: {}, active: null, del: {}, zero: 0, upd: 0 });
+export const emptyState = () => ({ v: 1, profile: { name: '', kind: 'm', start: 0, scale: 'm', bw: 75, target: 3, rest: 120, title: '', birth: 0, hrmax: 0, on: false, pid: newPid() }, sessions: [], cardio: [], routines: [], plan: {}, custom: [], measures: [], quests: {}, game: { rank: 0, exams: [], seen: [], trial: null }, friends: [], raid: {}, raids: {}, hp: {}, active: null, del: {}, zero: 0, upd: 0 });

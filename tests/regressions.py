@@ -12,26 +12,29 @@ def gh(route):
     if mode.get('coupe'):return route.abort()
     if mode.get('status') and (mode.get('sauf')!=q.headers.get('authorization')):return route.fulfill(status=mode['status'],headers=H,json={})
     if mode.get('lecture') and q.method!='GET':return route.fulfill(status=403,headers=H,json={})
-    p=q.url.split('api.github.com')[1].split('?')[0]
-    if q.method=='GET' and p=='/gists':return route.fulfill(headers=H,json=[] if mode.get('compte neuf') else [{'id':i,'files':{f:{} for f in g['files']},'owner':{'login':'x'},'updated_at':'2026-12-26T10:00:00Z'} for i,g in G.items()])
+    p=q.url.split('api.github.com')[1].split('?')[0];qui=(q.headers.get('authorization') or '').split('SECRETSECRET')[-1] if mode.get('comptes') else 'x'
+    if q.method=='GET' and p.startswith('/users/'):return route.fulfill(headers=H,json=[{'id':i,'files':{f:{} for f in g['files']},'owner':{'login':g.get('de','x')}} for i,g in G.items() if g.get('pub') and g.get('de')==p.split('/')[2]])
+    if q.method=='GET' and p=='/gists':return route.fulfill(headers=H,json=[] if mode.get('compte neuf') else [{'id':i,'files':{f:{} for f in g['files']},'owner':{'login':'x'},'updated_at':'2026-12-26T10:00:00Z'} for i,g in G.items() if not mode.get('comptes') or g.get('de')==qui])
+    if '/comments/' in p:
+        g=G[p.split('/')[2]];k=int(p.split('/')[-1]);assert g['com'][k-1]['user']['login']==qui;g['com'][k-1]['body']='';return route.fulfill(status=204,headers=H)
     if p.endswith('/comments'):
         g=G.get(p.split('/')[2]);
         if not g:return route.fulfill(status=404,headers=H,json={})
         if q.method=='POST':
             if mode.get('muet'):return route.fulfill(status=403,headers=H,json={})
-            g.setdefault('com',[]).append({'body':json.loads(q.post_data)['body'],'created_at':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'user':{'login':mode.get('login','x')}});return route.fulfill(status=201,headers=H,json={})
+            g.setdefault('com',[]).append({'body':json.loads(q.post_data)['body'],'created_at':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'id':len(g.get('com',[]))+1,'user':{'login':qui if mode.get('comptes') else mode.get('login','x')}});return route.fulfill(status=201,headers=H,json={})
         return route.fulfill(headers=H,json=g.get('com',[]))
     i=p.split('/')[-1]
     if q.method in('POST','PATCH'):
         b=json.loads(q.post_data);sent.append(q.post_data)
         if mode.get('carte') and 'appsport-carte.json' in b['files']:return route.fulfill(status=500,headers=H,json={})
         if q.method=='POST':
-            assert b['public'] is False;i=('%032x'%(len(G)+1+seq[0]));G[i]={'files':{}}
+            assert b['public'] is False or list(b['files'])==['appsport-joueurs.json'];i=('%032x'%(len(G)+1+seq[0]));G[i]={'files':{},'de':qui,'pub':b['public']}
         elif i not in G:return route.fulfill(status=404,headers=H,json={})
         seq[0]+=1;G[i]['files'].update(b['files']);G[i]['v']=str(seq[0]);time.sleep(mode.get('lent',0))
     if i not in G:return route.fulfill(status=404,headers=H,json={})
     if q.method=='DELETE':del G[i];return route.fulfill(status=204,headers=H)
-    route.fulfill(headers=H,json={'id':i,'owner':{'login':'x'},'files':{k:{'content':v['content'],'truncated':False} for k,v in G[i]['files'].items()},'history':[{'version':G[i]['v']}]})
+    route.fulfill(headers=H,json={'id':i,'owner':{'login':G[i].get('de','x') if mode.get('comptes') else 'x'},'files':{k:{'content':v['content'],'truncated':False} for k,v in G[i]['files'].items()},'history':[{'version':G[i]['v']}]})
 def until(pg,js,t=9000):
     for _ in range(t//100):
         if pg.evaluate(js):return
@@ -138,5 +141,39 @@ with sync_playwright() as p:
     for x in(a,b1):
         x.evaluate("async(km)=>{const D=await import('./js/store.js');const s=await D.get('state');for(let i=0;i<4;i++)s.cardio.push({id:'gros'+i,date:Date.now()-1000*i,sport:'run',km:km/4,min:km*1.5,hr:0});s.upd=Date.now();await D.set('state',s)}",plus);rouvre(x)
     t=combats(a);assert raid(a)['r'].get('won') and 'Vaincu ensemble' in t;t=combats(b1);assert 'Vaincu ensemble' in t;assert raid(a)['xp']-x0>1000;ok('raid gagné à deux, chacun reçoit son XP');zero(a);assert not raid(a)['r'];ok('remise à zéro : le raid aussi')
+    # --- raids du mois entre tous les joueurs, en janvier : liste commune, groupes, solo, victoire partagée
+    G.clear();mode.clear();seq[0]=5000;mode['comptes']=1;heure=[0]
+    from datetime import datetime,timedelta;T0=datetime(2027,1,4,9)
+    def compte(login,nom,pid,kg,sauve=True):
+        cx=b.new_context(viewport={'width':390,'height':844},locale='fr-FR',timezone_id='Europe/Paris',service_workers='block');cx.route('https://api.github.com/**',gh);pg=cx.new_page();pg.on('pageerror',lambda e:(_ for _ in()).throw(e));pg.clock.install(time=T0);pg.goto(U);pg.wait_for_selector('form')
+        pg.evaluate("async([n,i,kg])=>{const C=await import('./js/core.js'),D=await import('./js/store.js'),s=C.emptyState();s.profile={...s.profile,name:n,pid:i,on:true,start:1};for(let d=1;d<30;d+=2){const t=new Date(2026,11,d,18).getTime();s.sessions.push({id:'d'+d,start:t,end:t+36e5,name:'Jambes',bw:75,ex:[{id:'Barbell_Squat',sets:[1,2,3,4].map(()=>({k:kg,r:10,done:true}))}]})}s.upd=Date.now();await D.set('state',s)}",[nom,pid,kg]);pg.goto(U+'?s#/qg');pg.wait_for_selector('.splash')
+        if sauve:
+            go(pg,'profil');pg.click('[data-a=syncform]');pg.fill('[name=token]',JETON+login);pg.click('.sheet .bt.p');pg.wait_for_selector('.sheet [data-a=copykey]',timeout=9000);pg.click('.sheet header [data-a=close]');pg.wait_for_timeout(300)
+        return pg
+    def jour(pg,n,h=9):pg.clock.set_system_time(T0+timedelta(days=n,hours=h-9))
+    def ouvre(pg):go(pg,'qg');pg.reload();pg.wait_for_selector('.splash');pg.wait_for_timeout(1300)
+    def raids(pg):ouvre(pg);go(pg,'arene');pg.click('[data-x=combats]');pg.wait_for_timeout(300)
+    def seance(pg,d,kg,n=1): # l'app est au repos sur l'accueil, on écrit, puis on recharge
+        jour(pg,d,14+n);ouvre(pg)
+        pg.evaluate("async([L,kg])=>{const D=await import('./js/store.js');const s=await D.get('state');for(const[t,id]of L)s.sessions.push({id,start:t,end:t+36e5,name:'Jambes',bw:75,ex:[{id:'Barbell_Squat',sets:[1,2,3,4].map(()=>({k:kg,r:10,done:true}))}]});s.upd=Date.now();await D.set('state',s)}",[[[int((T0+timedelta(days=d,hours=1+k)).timestamp()*1000),f's{d}-{k}'] for k in range(n)],kg]);pg.reload();pg.wait_for_selector('.splash');pg.wait_for_timeout(1300)
+    rd=lambda pg,r:st(pg)['raids'].get('2027-01',{}).get(str(r));cent=lambda pg:pg.locator('#app').inner_text()
+    k=compte('KingP0','Roi','roiroiroi',150);ouvre(k);H=[i for i,g in G.items() if g.get('pub')];assert len(H)==1 and list(G[H[0]]['files'])==['appsport-joueurs.json'];ouvre(k);assert len([1 for g in G.values() if g.get('pub')])==1;ok('liste commune créée une seule fois, sur le compte de l\'app')
+    raids(k);assert k.locator('.raidbt').count()==3;mini=[x.split() for x in k.locator('.raidbt').all_inner_texts()];assert [m[0] for m in mini]==['E','B','S'];go(k,'raid/3');assert '2 à 5' in cent(k);go(k,'raid/0');assert '1 à 3' in cent(k)
+    go(k,'raid/3');k.click('[data-a=askraid]');t=k.locator('.sheet').inner_text();assert 'publiquement' in t and 'solo' not in t;assert not G[H[0]].get('com');k.click('[data-a=joinnow]');until(k,"!document.querySelector('[data-a=askraid],[data-a=joinnow]')&&!!document.querySelector('[data-a=askquit]')");k.wait_for_timeout(600);assert rd(k,3)['g']==0 and len(G[H[0]]['com'])==1;ok('inscription seulement après accord')
+    go(k,'raid/0');assert k.locator('[data-a=askraid]').is_disabled();ok('un seul raid à la fois')
+    z=compte('zoe','Zoé','zoezoezoe',150);assert not G[H[0]]['com'][1:];raids(z);assert '1 / 5 joueurs' in cent(z);go(z,'raid/3');assert 'Roi' in cent(z) and 'En attente' in cent(z);z.click('[data-a=askraid]');z.click('[data-a=joinnow]');until(z,"!document.querySelector('[data-a=askraid],[data-a=joinnow]')&&!!document.querySelector('[data-a=askquit]')");z.wait_for_timeout(600);assert rd(z,3)['g']==0 and not st(z)['friends'];ok('raid rejoint sans être amis')
+    seance(z,1,150);jour(k,1,20);raids(k);assert 'Zoé' in cent(k) and '2 / 5' in cent(k);n=0
+    while not rd(k,3).get('won'):n+=1;assert n<9;seance(k,1+n,150,2)
+    assert rd(k,3)['n']==2 and 'Terminé' in (go(k,'arene'),k.click('[data-x=combats]'),k.wait_for_timeout(200),cent(k))[-1];jour(z,2+n,20);ouvre(z);assert rd(z,3).get('won');go(z,'raid/3');assert 'Vaincu' in cent(z) and not z.locator('[data-a=askraid]').count();ok('une seule séance suffit, victoire partagée, raid impossible à refaire')
+    s=compte('sam','Sam','samsamsam',150,False);raids(s);go(s,'raid/3');s.click('[data-a=askraid]');assert not s.locator('[data-a=joinsolo]').count() and 'sauvegarde' in s.locator('.sheet').inner_text();s.click('.sheet header [data-a=close]');go(s,'raid/0');s.click('[data-a=askraid]');s.click('[data-a=joinsolo]');until(s,"!document.querySelector('[data-a=askraid],[data-a=joinnow]')&&!!document.querySelector('[data-a=askquit]')");assert rd(s,0)['solo'];n=0
+    while not rd(s,0).get('won'):n+=1;assert n<15;seance(s,n,150)
+    assert n>=6;ok(f'raid à son rang gagné en solo, sans sauvegarde, en {n} séances')
+    go(k,'raid/0');k.click('[data-a=askraid]');k.wait_for_timeout(600);assert rd(k,0) and not k.locator('.sheet').count();go(k,'raid/0');k.click('[data-a=askquit]');k.click('[data-a=quitraid]');k.wait_for_timeout(300);assert rd(k,0)['out'];go(k,'raid/0');assert k.locator('[data-a=askraid]').is_enabled();ok('quitter un raid, puis pouvoir en reprendre un')
+    go(z,'profil');z.evaluate("import('./js/sync.js').then(y=>y.erase())");z.wait_for_timeout(800);assert [c_['body']=='' for c_ in G[H[0]]['com']]==[False,True];ok('tout effacer : retiré de la liste commune')
+    for g in G.values():
+        for x in g['files']:assert x in('appsport-sauvegarde.json','appsport-carte.json','appsport-joueurs.json')
+    for i_,g in G.items():
+        if 'appsport-carte.json' in g['files']:assert not re.search('bw|sessions|squat',g['files']['appsport-carte.json']['content'],re.I)
+    ok('carte publique : ni poids ni séances')
     b.close()
 print('TOUT EST BON')

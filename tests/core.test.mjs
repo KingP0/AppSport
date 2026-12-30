@@ -11,7 +11,7 @@ for (const p of C.PROGRAMS) { for (const r of Object.values(p.r)) for (const e o
 assert.ok(C.enduranceScore({ sport: 'run', km: 10, min: 50 }) > 55); assert.equal(C.paceText({ sport: 'run', km: 10, min: 50 }), '5:00 /km'); assert.equal(C.paceText({ sport: 'swim', km: 1.5, min: 30 }), '2:00 /100 m');
 const c = C.cleanCard({ ...C.publicCard(s, D), n: '<img src=x>'.repeat(9), r: 99, evil: 1 }); assert.equal(c.r, 7); assert.ok(c.n.length <= 20); assert.ok(!('evil' in c)); assert.equal(C.cleanCard('x'), null);
 // La carte publique ne contient que ces champs : ni poids, ni séances (l'identifiant est tiré au hasard, on compare donc les noms des champs)
-assert.deepEqual(Object.keys(C.publicCard(s, D)).sort(), ['at', 'b', 'd', 'f', 'i', 'k', 'l', 'm', 'n', 'q', 'r', 's', 't', 'v', 'w']);
+assert.deepEqual(Object.keys(C.publicCard(s, D)).sort(), ['at', 'b', 'd', 'f', 'i', 'k', 'l', 'm', 'n', 'p', 'q', 'r', 's', 't', 'v', 'w']);
 assert.equal(C.weekKey(new Date(2026, 11, 27, 23, 59)), '2026-12-21'); assert.equal(C.prevMonth('2026-01'), '2025-12');
 const q = C.makeQuests(s, D, exo, now); assert.equal(q.q.length, 3); s.plan = { 0: ['x'] }; assert.ok(C.makeQuests(s, D, exo, now).rest);
 const D0 = C.derive({ ...s, sessions: s.sessions.slice(0, -1) }, exo, now); assert.ok(!C.examCheck(D0, s.sessions.at(-1), exo, s.profile).ok);
