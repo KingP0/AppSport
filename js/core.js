@@ -1,7 +1,7 @@
 // Règles du jeu et calculs. Aucun accès à l'écran ici : tout est testable avec `node tests/core.test.mjs`.
 
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
-export const RANK_MIN = [0, 20, 35, 50, 65, 80, 95, 110]; // puissance minimale de chaque rang
+export const RANK_MIN = [0, 15, 30, 50, 70, 80, 90, 100]; // puissance minimale de chaque rang
 export const RANK_NAME = ['Novice', 'Éveillé', 'Combattant', 'Vétéran', 'Élite', 'Champion', 'Titan', 'Légende'];
 const RANK_NAME_F = ['Novice', 'Éveillée', 'Combattante', 'Vétérane', 'Élite', 'Championne', 'Titane', 'Légende'];
 export const rankName = (r, kind) => (kind === 'f' ? RANK_NAME_F : RANK_NAME)[r];
@@ -24,6 +24,7 @@ export const REG = {
   debut: 6, // un premier mois, même commencé tard, vaut au moins 6 séances
   dur: 1.08, durRang: 0.02, // difficulté : 1,08 au rang E, + 0,02 par rang
   bossXp: 300, bossRang: 60, bonusMax: 0.5, // XP, plus par rang, et jusqu'à +50 % si on dépasse sa vie
+  regularite: 0.08, // part de la régularité dans la puissance
   // Raid
   raidDur: 1.3, min: 0.2, max: 1.2, faible: 1.5, equipe: 2, // part = boss x 1,3 ; minimum pour compter ; plafond par joueur ; bonus de la faiblesse ; joueurs actifs nécessaires
   raidXp: 1000, raidRang: 150, parJoueur: 0.05, joueurs: 5, // XP, plus par rang, +5 % par joueur au-delà de 2 (5 au plus)
@@ -115,6 +116,35 @@ export const maxHr = (p, now) => p.hrmax || (p.birth ? Math.round(208 - 0.7 * (n
 export const zoneOf = (hr, max) => (!hr || !max ? -1 : clamp(Math.floor((hr / max - 0.5) * 10), 0, 4));
 const cardioDmg = (c) => (c.km && REG.sport[c.sport] ? c.km * REG.sport[c.sport] : (c.min || 0) * REG.minute);
 
+// ---------- Calisthénie ----------
+/** Points selon les répétitions (ou les secondes) au poids du corps. */
+const REPS = { tire: [[1, 30], [6, 52], [13, 74], [24, 100], [34, 118]], pompe: [[5, 25], [18, 50], [41, 74], [68, 100], [99, 118]], dips: [[1, 25], [8, 52], [20, 74], [35, 100], [50, 118]], squat: [[15, 20], [40, 45], [80, 65], [150, 85]], nordic: [[1, 45], [5, 70], [12, 100]], abdos: [[5, 28], [12, 50], [25, 75], [40, 100]], planche: [[20, 20], [60, 45], [120, 68], [240, 100]] };
+/** Exercice : [famille, barème, coefficient de difficulté]. Ces exercices comptent en calisthénie, pas en haut ni en bas du corps. */
+export const CALI = {
+  Pullups: ['tirer', 'tire', 1], 'Chin-Up': ['tirer', 'tire', 0.95], 'V-Bar_Pullup': ['tirer', 'tire', 0.95], 'Band_Assisted_Pull-Up': ['tirer', 'tire', 0.4], Inverted_Row: ['tirer', 'tire', 0.5],
+  Pushups: ['pousser', 'pompe', 1], 'Push-Up_Wide': ['pousser', 'pompe', 1], 'Push-Ups_With_Feet_Elevated': ['pousser', 'pompe', 1.25], 'Incline_Push-Up': ['pousser', 'pompe', 0.6], 'Dips_-_Chest_Version': ['pousser', 'dips', 1], 'Dips_-_Triceps_Version': ['pousser', 'dips', 1], Bench_Dips: ['pousser', 'dips', 0.45],
+  Bodyweight_Squat: ['jambes', 'squat', 1], Bodyweight_Walking_Lunge: ['jambes', 'squat', 1.4], Freehand_Jump_Squat: ['jambes', 'squat', 1.5], Butt_Lift_Bridge: ['jambes', 'squat', 0.7], Single_Leg_Glute_Bridge: ['jambes', 'squat', 1.3], Natural_Glute_Ham_Raise: ['jambes', 'nordic', 1],
+  Plank: ['tronc', 'planche', 1], Side_Bridge: ['tronc', 'planche', 1.4], Superman: ['tronc', 'planche', 0.8], Knee_Hip_Raise_On_Parallel_Bars: ['tronc', 'abdos', 1], Flat_Bench_Lying_Leg_Raise: ['tronc', 'abdos', 0.8], Ab_Roller: ['tronc', 'abdos', 1.4], Barbell_Ab_Rollout: ['tronc', 'abdos', 1.4], Crunches: ['tronc', 'abdos', 0.4], Reverse_Crunch: ['tronc', 'abdos', 0.5], Russian_Twist: ['tronc', 'abdos', 0.4], 'Hyperextensions_Back_Extensions': ['tronc', 'abdos', 0.6],
+};
+const femme = (f) => (f === 'tirer' || f === 'pousser' ? 0.5 : 0.8);
+export function caliScore(ex, st, bw, scale) {
+  const [f, b, m] = CALI[ex.id], L = REPS[b], poids = bw * (ex.b || 0);
+  const n = (!ex.t && st.k && poids ? 30 * (((poids + st.k) * (1 + st.r / 30)) / poids - 1) : st.r) * m / (scale === 'f' ? femme(f) : 1);
+  return n >= L.at(-1)[0] ? L.at(-1)[1] : interp(L, n); // un lest compte comme des répétitions en plus
+}
+
+// ---------- Disciplines et puissance ----------
+/** Six disciplines notées sur 100. Chaque exercice compte dans une seule. */
+export const DISC = { haut: 'Haut du corps', bas: 'Bas du corps', run: 'Course', bike: 'Vélo', swim: 'Natation', cali: 'Calisthénie' };
+const HAUT = ['pecs', 'dos', 'epaules', 'biceps', 'triceps', 'trapezes', 'avantbras', 'abdos'], BAS = ['quadriceps', 'ischios', 'fessiers', 'mollets', 'adducteurs', 'lombaires'];
+const moy = (L, n) => [...L, ...Array(n).fill(0)].sort((a, b) => b - a).slice(0, n).reduce((a, b) => a + b, 0) / n;
+function disciplines(D, exo) {
+  const m = {}; for (const [id, b] of Object.entries(D.best)) { const ex = exo(id); if (!ex || CALI[id]) continue; for (const x of ex.m) m[x] = Math.max(m[x] || 0, b.sc); for (const x of ex.s || []) m[x] = Math.max(m[x] || 0, b.sc * 0.6); }
+  return { haut: moy(HAUT.map((x) => m[x] || 0), 4), bas: moy(BAS.map((x) => m[x] || 0), 3), run: D.cardioBest.run?.sc || 0, bike: D.cardioBest.bike?.sc || 0, swim: D.cardioBest.swim?.sc || 0, cali: moy(Object.values(D.cali), 3) };
+}
+/** Meilleure discipline + jusqu'à 10 points pour chacune des trois suivantes, puis 8 % de régularité. */
+export function powerOf(disc, reg) { const L = Object.values(disc).sort((a, b) => b - a); return Math.round((1 - REG.regularite) * (L[0] + L.slice(1, 4).reduce((a, v) => a + clamp((v - 30) / 4, 0, 10), 0)) + REG.regularite * reg); }
+
 // ---------- Bilan complet ----------
 export const levelFromXp = (xp) => Math.floor(Math.pow(Math.max(0, xp) / 250, 1 / 1.5)) + 1;
 export const xpForLevel = (l) => Math.ceil(250 * Math.pow(l - 1, 1.5));
@@ -123,7 +153,7 @@ export const doneSets = (e) => e.sets.filter((s) => s.done && s.r > 0);
 /** Recalcule tout à partir de l'historique : rien n'est stocké en double, donc rien ne peut se désynchroniser. */
 export function derive(state, exo, now = Date.now()) {
   const p = state.profile, scale = p.scale || p.kind || 'm';
-  const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, raidMonth: {}, exams: state.game.exams || [], rank: state.game.rank, hp: state.hp || {}, target: p.target || 3, sids: new Set(state.sessions.map((s) => s.id)), days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
+  const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, raidMonth: {}, exams: state.game.exams || [], rank: state.game.rank, hp: state.hp || {}, target: p.target || 3, sids: new Set(state.sessions.map((s) => s.id)), cali: {}, days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
   const items = [...state.sessions.map((s) => ({ t: s.start, s })), ...state.cardio.map((c) => ({ t: c.date, c }))].sort((a, b) => a.t - b.t);
   const bws = [...state.measures].filter((m) => m.bw).sort((a, b) => a.date - b.date);
   let xp = 0, xpRank = 0; D.first = items[0]?.t || 0;
@@ -136,16 +166,17 @@ export function derive(state, exo, now = Date.now()) {
       const bw = s.bw || p.bw || 75;
       for (const e of s.ex) {
         const ex = exo(e.id); if (!ex) continue;
-        let top = 0, topSet = null;
+        let top = 0, topSet = null, cs = 0;
         for (const st of doneSets(e)) {
           nset++; hit(volumeOf(ex, st, bw), LOWER.has(ex.m[0]) ? 'bas' : 'haut');
           const v = ex.t ? st.r : e1rm(ex, st, bw);
           if (v > top) { top = v; topSet = st; }
+          if (CALI[e.id]) cs = Math.max(cs, caliScore(ex, st, bw, scale));
         }
         if (!top) continue;
         const b = D.best[e.id];
         (D.hist[e.id] ||= []).push({ t, v: top, k: topSet.k, r: topSet.r });
-        const sc = strengthScore(ex, top, bw, scale);
+        const sc = CALI[e.id] ? cs : strengthScore(ex, top, bw, scale); if (cs) { const f = CALI[e.id][0]; D.cali[f] = Math.max(D.cali[f] || 0, cs); }
         if (!b) D.best[e.id] = { v: top, t, k: topSet.k, r: topSet.r, sc };
         else {
           if (top > b.v * 1.001) { pr({ t, id: e.id, v: top, prev: b.v, k: topSet.k, r: topSet.r, sid: s.id }); prs++; Object.assign(b, { v: top, t, k: topSet.k, r: topSet.r }); }
@@ -197,7 +228,7 @@ export function derive(state, exo, now = Date.now()) {
   const target = p.target || 3; let act = 0;
   for (let i = 0; i < 4; i++) { let n = 0; for (let j = 0; j < 7; j++) if (D.days[dayKey(parseDay(dayKey(now)) - (i * 7 + j) * DAY)]) n++; act += Math.min(n, target); }
   D.regularity = (act / (4 * target)) * 100;
-  D.power = Math.round(0.8 * Math.max(D.strength, D.endurance) + 0.1 * Math.min(D.strength, D.endurance) + 0.1 * D.regularity);
+  D.disc = disciplines(D, exo); D.power = powerOf(D.disc, D.regularity);
   D.eligible = rankOf(D.power);
   // Série de semaines : les jours de repos ne cassent rien, seul l'objectif hebdo compte
   const wk = weekKey(now); D.thisWeek = D.weeks[wk]?.size || 0;
@@ -313,16 +344,13 @@ export function shadow(D, state, exo) {
 }
 
 // ---------- Guide des rangs ----------
-/** Ce que chaque part apporte à la puissance, et ce qu'il manque pour le rang suivant. */
-export function powerParts(D) {
-  const force = D.strength >= D.endurance, a = Math.max(D.strength, D.endurance), b = Math.min(D.strength, D.endurance);
-  return { force, main: a * 0.8, other: b * 0.1, reg: D.regularity * 0.1, muscles: Math.min(8, Object.values(D.muscle).filter((x) => x > 0).length) };
-}
-/** Repères par rang pour un joueur régulier : niveau q à atteindre en force OU en endurance, traduit en charges et en temps sur 10 km. */
-export function rankGuide(exo, bw, scale) {
-  const kilo = (id, q) => { const e = exo(id), f = scale === 'f' ? (LOWER.has(e.m[0]) ? 0.77 : 0.63) : 1; return Math.round((q / 100) * e.r * f * 75 * Math.pow(bw / 75, 0.67)); };
-  const temps = (q) => { let v = 3; while (v < 25 && interp(ENDU.run.pts, v * (scale === 'f' ? 1.11 : 1)) < q) v += 0.05; return Math.round(600 / v); };
-  return RANKS.map((n, i) => { if (!i) return { n, p: 0 }; const q0 = (RANK_MIN[i] - 10) / 0.8, q = Math.min(120, q0); return { n, p: RANK_MIN[i], q: Math.round(q), autre: q0 > 120 ? Math.round((q0 - 120) * 8) : 0, bench: kilo('Barbell_Bench_Press_-_Medium_Grip', q), squat: kilo('Barbell_Squat', q), run: temps(q) }; });
+/** Exemples concrets par rang pour une discipline. */
+export function reperes(exo, bw, scale, d) {
+  const cible = (id, q) => { const e = exo(id), f = scale === 'f' ? (LOWER.has(e.m[0]) ? 0.77 : 0.63) : 1; return (q / 100) * e.r * f * 75 * Math.pow(bw / 75, 0.67); };
+  const reps = (b, q) => { let n = 1; while (n < 400 && interp(REPS[b], n / (scale === 'f' ? 0.5 : 1)) < q) n++; return n === 1 && interp(REPS[b], 1) > q + 5 ? '–' : n; }, tps = (q) => { const e = ENDU[d]; let v = 0.5; while (v < 60 && interp(e.pts, v * (scale === 'f' ? 1.11 : 1)) < q) v += 0.01; const t = (e.ref / v) * 3600; return [v, t]; };
+  const mn = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${pad(Math.round((s % 3600) / 60) % 60)}` : d === 'swim' ? `${Math.floor(s / 60)}:${pad(Math.round(s % 60) % 60)}` : `${Math.round(s / 60)} min`);
+  const T = { haut: ['Développé couché', 'Rowing barre'], bas: ['Squat', 'Soulevé de terre'], run: ['10 km', 'Allure'], bike: ['40 km', 'Vitesse'], swim: ['1 500 m', 'Aux 100 m'], cali: ['Tractions', 'Pompes'] }[d];
+  return { T, L: RANK_MIN.slice(1).map((q) => { if (d === 'haut') return [Math.round(cible('Barbell_Bench_Press_-_Medium_Grip', q)) + ' kg', Math.round(cible('Bent_Over_Barbell_Row', q)) + ' kg']; if (d === 'cali') return [reps('tire', q), reps('pompe', q)]; if (d === 'bas') return [Math.round(cible('Barbell_Squat', q)) + ' kg', Math.round(cible('Barbell_Deadlift', q)) + ' kg']; const [v, t] = tps(q), p = (m) => { const s = Math.round((m / 1000 / v) * 3600); return `${Math.floor(s / 60)}:${pad(s % 60)}`; }; return [mn(t), d === 'bike' ? `${Math.round(v)} km/h` : p({ run: 1000, swim: 100 }[d])]; }) };
 }
 
 // ---------- Examen de rang ----------
@@ -448,7 +476,7 @@ export function leagueScore(D) {
   let up = 0, n = 0;
   for (const h of Object.values(D.hist)) { const a = h.filter((x) => D.now - x.t < 28 * DAY), b = h.filter((x) => D.now - x.t >= 28 * DAY && D.now - x.t < 120 * DAY); if (a.length && b.length) { up += Math.max(...a.map((x) => x.v)) / Math.max(...b.map((x) => x.v)) - 1; n++; } }
   const prog = clamp((n ? (up / n) * 100 : 0) / 6, 0, 1) * 0.7 + clamp(D.prs.filter((p) => D.now - p.t < 28 * DAY).length / 8, 0, 1) * 0.3;
-  const base = Math.max(D.strength, D.endurance);
+  const base = Math.max(...Object.values(D.disc));
   return { base: Math.round((base / 120) * 400), prog: Math.round(prog * 300), reg: Math.round(D.regularity * 3), get total() { return this.base + this.prog + this.reg; } };
 }
 /** Seules ces données sont partagées avec les amis : ni poids, ni séances, ni mensurations. */

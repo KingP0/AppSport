@@ -20,7 +20,7 @@ Ne mets jamais de jeton, de clé de secours, de phrase secrète ni de fichier ex
 | Je veux changer | Fichier |
 |---|---|
 | **Équilibrage** : dégâts, XP, vie des boss, raid | `REG`, tout en haut de `js/core.js`, une ligne par réglage |
-| Seuils des rangs, quêtes (`makeQuests`), succès (`F`), programmes | `js/core.js` |
+| Seuils des rangs, disciplines (`DISC`), barèmes de calisthénie (`REPS`, `CALI`), quêtes (`makeQuests`), succès (`F`), programmes | `js/core.js` |
 | Niveaux à gagner pour que le corps évolue dans un rang | `FORM_STEP` dans `js/core.js` |
 | Textes et écrans | `js/app.js` |
 | Couleurs et mise en page | `css/style.css` |

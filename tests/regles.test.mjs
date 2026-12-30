@@ -33,7 +33,12 @@ const jours = (s, L, k) => { for (const t of L) s.sessions.push(sess(t, k)); };
 // Succès : aucun au départ, tous mesurables, textes uniques
 { const s = C.emptyState(), D = C.derive(s, exo, at(2027, 1, 5)); assert.deepEqual(C.featsOf(D, s, exo), []); assert.equal(new Set(C.FEATS.map((f) => f.id)).size, C.FEATS.length); assert.equal(new Set(C.FEATS.map((f) => f.n)).size, C.FEATS.length); for (const f of C.FEATS) assert.ok(C.FEAT_CATS[f.c] && f.goal > 0 && f.id.length <= 12, f.id);
   s.sessions.push(sess(at(2027, 1, 1, 6))); const g = C.featsOf(C.derive(s, exo, at(2027, 1, 5)), s, exo); for (const x of ['first', 'jan', 'tot']) assert.ok(g.includes(x), x); console.log(C.FEATS.length, 'succès'); }
-// Guide : la puissance annoncée est la somme des parts, et les repères montent avec le rang
-{ const s = C.emptyState(); jours(s, [2, 4, 6, 8, 10].map((d) => at(2027, 1, d)), 90); const D = C.derive(s, exo, at(2027, 1, 11)), p = C.powerParts(D); assert.ok(Math.abs(p.main + p.other + p.reg - D.power) <= 1); const G = C.rankGuide(exo, 80, 'm'); for (let i = 2; i < 8; i++) assert.ok(G[i].bench > G[i - 1].bench && G[i].run < G[i - 1].run); assert.ok(C.rankGuide(exo, 80, 'f')[3].bench < G[3].bench);
-  const e = C.enduranceScore({ sport: 'run', km: 10, min: G[4].run }); assert.ok(Math.abs(e - G[4].q) < 4, `${e} pour ${G[4].q}`); }
+// Puissance : spécialiste ou complet, la régularité pèse un peu, chaque exercice compte dans une seule discipline
+{ const z = (o) => ({ haut: 0, bas: 0, run: 0, bike: 0, swim: 0, cali: 0, ...o }), rg = (o, r = 100) => C.RANKS[C.rankOf(C.powerOf(z(o), r))];
+  for (const o of [{ run: 100 }, { cali: 100 }, { haut: 70, bas: 70, run: 70, cali: 70 }, { run: 80, bike: 80, swim: 80 }]) assert.equal(rg(o), 'SSS'); assert.equal(rg({ haut: 50, bas: 50, run: 50, cali: 50 }), 'B'); assert.equal(rg({ run: 100 }, 0), 'SS');
+  for (const id of Object.keys(C.CALI)) assert.ok(db[id], id); const un = (id, k, r) => { const s = C.emptyState(); s.sessions.push({ id: 'x', start: at(2027, 1, 2), end: at(2027, 1, 2, 19), bw: 76, ex: [{ id, sets: [{ k, r, done: true }] }] }); return C.derive(s, exo, at(2027, 1, 3)).disc; };
+  let d = un('Pullups', 0, 24); assert.ok(d.cali > 33 && !d.haut); d = un('Barbell_Bench_Press_-_Medium_Grip', 80, 8); assert.ok(d.haut > 0 && !d.cali); d = un('Bodyweight_Squat', 0, 40); assert.ok(d.cali < 20 && !d.bas, 'squats sans charge'); assert.ok(un('Plank', 0, 120).cali > 0);
+  const pts = (id, k, r, s = 'm') => C.caliScore(db[id], { k, r }, 76, s); assert.ok(Math.abs(pts('Pullups', 0, 24) - 100) < 0.01); assert.ok(pts('Pullups', 20, 8) > pts('Pullups', 0, 8)); assert.ok(pts('Pushups', 0, 20, 'f') > pts('Pushups', 0, 20)); assert.ok(pts('Bodyweight_Squat', 0, 9999) <= 100);
+  for (const k of Object.keys(C.DISC)) for (const s of ['m', 'f']) { const g = C.reperes(exo, 76, s, k); assert.equal(g.L.length, 7); assert.ok(!/NaN|undefined/.test(JSON.stringify(g)), k); }
+  const e = C.derive(C.emptyState(), exo, at(2027, 1, 3)); assert.equal(e.power, 0); assert.equal(e.eligible, 0); }
 console.log('OK règles 1.6');
