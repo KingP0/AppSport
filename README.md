@@ -1,6 +1,6 @@
 # AppSport
 
-App de sport gratuite, sans serveur, pour iPhone et Android : séances, programmes, endurance, records, rangs E à SSS, boss mensuel, duel contre ton ombre et classement entre amis.
+App de sport gratuite, sans serveur, pour iPhone et Android : séances, programmes, endurance, records, rangs E à SSS, boss de la semaine, raids du mois, duel contre ton ombre et classement entre amis.
 
 ## Mettre en ligne
 Settings → Pages → Source « Deploy from a branch » → `main` / `(root)`. L'adresse sera `https://kingp0.github.io/AppSport/`.

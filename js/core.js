@@ -17,13 +17,13 @@ export const REG = {
   serie: 8, parDegats: 120, record: 30, records: 4, plafond: 600, // séance : par série, dégâts / 120, par record (4 au plus), maximum par activité
   minutes: { walk: 2, other: 3 }, minuteXp: 4, // endurance, par minute
   quete: 25, quetePlan: 40, queteLibre: 10, bonus: 20, bonusLibre: 10, examen: 250, // quetePlan : la séance prévue ; queteLibre : à cocher soi-même ; bonus : les trois quêtes du jour
-  // Boss du mois : vie = dégâts d'une séance habituelle x séances attendues dans le mois x difficulté
+  // Boss de la semaine : vie = dégâts d'une séance habituelle x séances attendues dans la semaine x difficulté
   seance: [4500, 5500, 6500, 8000, 10000, 12000, 14000, 16000], // dégâts d'une séance attendus par rang, tant qu'on ne connaît pas le joueur
   bas: 0.6, // une séance habituelle ne compte jamais moins que cette part de la référence du rang
   jours: 90, // on regarde les 90 jours d'avant
-  debut: 6, // un premier mois, même commencé tard, vaut au moins 6 séances
+  debut: 2, // une première semaine, même commencée tard, vaut au moins 2 séances
   dur: 1.08, durRang: 0.02, // difficulté : 1,08 au rang E, + 0,02 par rang
-  bossXp: 300, bossRang: 60, bonusMax: 0.5, // XP, plus par rang, et jusqu'à +50 % si on dépasse sa vie
+  bossXp: 75, bossRang: 15, bonusMax: 0.5, // XP, plus par rang, et jusqu'à +50 % si on dépasse sa vie
   regularite: 0.08, // part de la régularité dans la puissance
   // Raid
   raidDur: 1.3, min: 0.2, max: 1.2, faible: 1.5, equipe: 2, // part = boss x 1,3 ; minimum pour compter ; plafond par joueur ; bonus de la faiblesse ; joueurs actifs nécessaires
@@ -33,7 +33,7 @@ export const REG = {
   raidXp: 1000, raidRang: 150, parJoueur: 0.05, joueurs: 5, // XP, plus par rang, +5 % par joueur au-delà de 2 (5 au plus)
 };
 /** Règles d'avant janvier 2027 : gardées pour que les victoires déjà obtenues ne changent pas. */
-const AVANT = { dur: 1.02, durRang: 0.015, raidDur: 1.25, max: 1.5, ref: [45e3, 58e3, 72e3, 85e3, 104e3, 124e3, 143e3, 163e3], mois: [0.5, 0.3, 0.2] }, NOUVEAU = '2027-01';
+const AVANT = { bossXp: 300, bossRang: 60, dur: 1.02, durRang: 0.015, raidDur: 1.25, max: 1.5, ref: [45e3, 58e3, 72e3, 85e3, 104e3, 124e3, 143e3, 163e3], mois: [0.5, 0.3, 0.2] }, NOUVEAU = '2027-01';
 export const regOf = (m) => (m < NOUVEAU ? { ...REG, ...AVANT } : REG);
 
 export const MUSCLES = {
@@ -156,7 +156,7 @@ export const doneSets = (e) => e.sets.filter((s) => s.done && s.r > 0);
 /** Recalcule tout à partir de l'historique : rien n'est stocké en double, donc rien ne peut se désynchroniser. */
 export function derive(state, exo, now = Date.now()) {
   const p = state.profile, scale = p.scale || p.kind || 'm';
-  const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, raidMonth: {}, exams: state.game.exams || [], rank: state.game.rank, hp: state.hp || {}, target: p.target || 3, sids: new Set(state.sessions.map((s) => s.id)), cali: {}, hits: [], days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
+  const D = { best: {}, prs: [], sess: {}, card: {}, dmgMonth: {}, dmgWeek: {}, raidMonth: {}, exams: state.game.exams || [], rank: state.game.rank, hp: state.hp || {}, target: p.target || 3, sids: new Set(state.sessions.map((s) => s.id)), cali: {}, hits: [], days: {}, weeks: {}, sets: 0, dmg: 0, km: { run: 0, bike: 0, swim: 0, walk: 0, row: 0 }, cardioBest: {}, questXp: 0, hist: {} };
   const items = [...state.sessions.map((s) => ({ t: s.start, s })), ...state.cardio.map((c) => ({ t: c.date, c }))].sort((a, b) => a.t - b.t);
   const bws = [...state.measures].filter((m) => m.bw).sort((a, b) => a.date - b.date);
   let xp = 0, xpRank = 0; D.first = items[0]?.t || 0;
@@ -202,14 +202,14 @@ export function derive(state, exo, now = Date.now()) {
     const own = c && D.sids.has(c.sid); // course ou vélo fait pendant une séance : compté avec elle
     if (own && D.sess[c.sid]) { const i = D.sess[c.sid]; i.xp += gain; i.dmg += info.dmg; i.prs += prs; }
     if (raid) D.hits.push([t, raid]);
-    D.dmg += dmg; { const m = monthKey(t); D.dmgMonth[m] = (D.dmgMonth[m] || 0) + dmg; D.raidMonth[m] = (D.raidMonth[m] || 0) + raid; }
+    D.dmg += dmg; D.dmgWeek[wk] = (D.dmgWeek[wk] || 0) + dmg; { const m = monthKey(t); D.dmgMonth[m] = (D.dmgMonth[m] || 0) + dmg; D.raidMonth[m] = (D.raidMonth[m] || 0) + raid; }
     const dd = (D.days[dk] ||= { dmg: 0, xp: 0, sets: 0, n: 0, min: 0, run: 0 });
     dd.dmg += dmg; dd.xp += gain; dd.sets += nset; if (!own) dd.n++; dd.min += own ? 0 : c ? c.min || 0 : s.end ? Math.min(240, (s.end - s.start) / 6e4) : 0; if (c) dd.cardio = (dd.cardio || 0) + (c.min || 0);
     (D.weeks[wk] ||= new Set()).add(dk);
   }
   for (const [d, q] of Object.entries(state.quests)) { const n = q.q.filter((x) => x.done).length, g = q.q.reduce((a, x) => a + (x.done ? questXp(x) : 0), 0) + (n === q.q.length && n ? questBonus(q) : 0); D.questXp += g; if (lastExam && d <= dayKey(lastExam)) xpRank += g; }
-  // Boss mensuels vaincus
-  D.bossWins = Object.keys(D.dmgMonth).filter((m) => D.dmgMonth[m] >= bossHp(D, m));
+  // Boss vaincus : ceux des mois de 2026, puis ceux des semaines
+  D.bossWins = [...Object.keys(D.dmgMonth).filter((m) => m < NOUVEAU), ...Object.keys(D.dmgWeek).filter((w) => w >= SEMAINES)].filter((k) => bossDmg(D, k) >= bossHp(D, k));
   D.raidWins = Object.entries(state.raid || {}).filter(([m, r]) => r.won && (D.raidMonth[m] || 0) >= REG.min * raidShare(D, m)).map(([m]) => m);
   D.rwins = Object.entries(state.raids || {}).flatMap(([m, R]) => Object.entries(R).filter(([, e]) => e.won).map(([k, e]) => ({ m, r: +k, xp: raidGain(+k, raidDmg(D, e, m), e.s, e.n) }))).filter((x) => x.xp);
   const combat = (ok) => D.rwins.filter((x) => ok(x.m)).reduce((a, x) => a + x.xp, 0) + D.bossWins.filter(ok).reduce((a, m) => a + bossXp(D, m), 0) + D.raidWins.filter(ok).reduce((a, m) => a + raidXp(D, m, state.raid[m].n), 0);
@@ -286,36 +286,40 @@ export const BOSSES = [
   { id: 'givrax', n: 'Givrax', t: 'le Colosse de glace', c: '#7df0ff', dx: -44 }, { id: 'umbrok', n: 'Umbrok', t: 'la Couronne noire', c: '#e05bff', dx: -30 },
 ];
 const monthIdx = (m) => { const [y, k] = m.split('-').map(Number); return y * 12 + k - 1; };
-export const bossOf = (m) => monthIdx(m) % 4;
-/** Rang au premier jour du mois : passer un rang en plein combat ne change pas la vie du boss. */
+/** Boss par semaine depuis le 28 décembre 2026, un nouveau chaque lundi. Une clé de 10 caractères est une semaine, de 7 un mois. */
+export const SEMAINES = '2026-12-28';
+const sem = (k) => k.length === 10, debutDe = (k) => parseDay(sem(k) ? k : k + '-01');
+export const bossOf = (k) => (sem(k) ? Math.round(parseDay(k) / (7 * DAY)) + 2 : monthIdx(k)) % 4;
+export const bossDmg = (D, k) => (sem(k) ? D.dmgWeek : D.dmgMonth)[k] || 0;
+/** Rang au premier jour du mois ou de la semaine : passer un rang en plein combat ne change pas la vie du boss. */
 export function rankAt(D, m) {
-  if (!D.exams.length) return D.rank; const t = parseDay(m + '-01') - DAY / 2, L = [...D.exams].sort((a, b) => a.t - b.t), past = L.filter((x) => x.t < t);
+  if (!D.exams.length) return D.rank; const t = debutDe(m) - DAY / 2, L = [...D.exams].sort((a, b) => a.t - b.t), past = L.filter((x) => x.t < t);
   return past.length ? past.at(-1).r : Math.max(0, L[0].r - 1);
 }
 /** Part du mois jouée par quelqu'un qui débute : un premier mois commencé le 20 ne vaut pas un mois plein. */
-const jours = (m) => { const [y, k] = m.split('-').map(Number); return new Date(y, k, 0).getDate(); };
+const jours = (m) => { if (sem(m)) return 7; const [y, k] = m.split('-').map(Number); return new Date(y, k, 0).getDate(); };
 const firstPart = (D, m) => { const n = jours(m); return Math.max(0.25, (n - new Date(D.first || D.now).getDate() + 1) / n); };
 const vieuxRef = (D, m) => {
   const f = monthKey(D.first || D.now), ref = AVANT.ref[rankAt(D, m)]; if (m <= f) return ref * firstPart(D, m);
   let k = m, sum = 0, w = 0; for (const x of AVANT.mois) { k = prevMonth(k); if (k < f) break; sum += (x * (D.dmgMonth[k] || 0)) / (k === f ? firstPart(D, k) : 1) * (jours(m) / jours(k)); w += x; }
   return Math.max(sum / w, ref * 0.35);
 };
-/** Habitudes du joueur au début du mois m : seance (dégâts d'un jour d'entraînement) et n (séances attendues dans le mois). */
+/** Habitudes du joueur au début du mois ou de la semaine m : seance (dégâts d'un jour d'entraînement) et n (séances attendues d'ici la fin). */
 export function habits(D, m, rang = rankAt(D, m)) {
-  const t0 = parseDay(m + '-01'), f = D.first ? parseDay(dayKey(D.first)) : 0, ref = REG.seance[rang], neuf = !f || f >= t0, plan = (D.target * jours(m)) / 7;
-  const L = Object.entries(D.days).filter(([d, x]) => x.dmg > 0 && (neuf ? d.startsWith(m) : d < m + '-01' && parseDay(d) >= t0 - REG.jours * DAY)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, x]) => x.dmg), use = neuf ? L.slice(0, 3) : L;
+  const t0 = debutDe(m), f = D.first ? parseDay(dayKey(D.first)) : 0, ref = REG.seance[rang], neuf = !f || f >= t0, plan = (D.target * jours(m)) / 7;
+  const L = Object.entries(D.days).filter(([d, x]) => x.dmg > 0 && (neuf ? (sem(m) ? weekKey(parseDay(d)) === m : d.startsWith(m)) : parseDay(d) < t0 && parseDay(d) >= t0 - REG.jours * DAY)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, x]) => x.dmg), use = neuf ? L.slice(0, 3) : L;
   const seance = use.length ? Math.max(use.reduce((a, b) => a + b, 0) / use.length, ref * REG.bas) : ref;
-  if (neuf) return { seance, n: Math.max(REG.debut, (plan * (jours(m) - (f ? new Date(f).getDate() : new Date(D.now).getDate()) + 1)) / jours(m)), prises: L.length, neuf };
+  if (neuf) return { seance, n: Math.max(REG.debut, (plan * (jours(m) - Math.max(0, Math.round(((f || parseDay(dayKey(D.now))) - t0) / DAY)))) / jours(m)), prises: L.length, neuf };
   return { seance, n: Math.max(plan, (L.length / clamp((t0 - f) / DAY, 28, REG.jours)) * jours(m)), prises: L.length, neuf };
 }
-/** La vie est fixée une fois pour toutes : dès le 1er pour un joueur connu, après 3 séances pour un nouveau. */
-export const freezeHp = (D, m) => { if (m < NOUVEAU || D.hp[m] || !D.first) return 0; const h = habits(D, m); return h.neuf && h.prises < 3 ? 0 : bossHp(D, m); };
+/** La vie est fixée une fois pour toutes : dès le lundi pour un joueur connu, après sa première séance pour un nouveau. Renvoie les semaines à enregistrer. */
+export const freezeHp = (D) => Object.fromEntries([...new Set([...Object.keys(D.dmgWeek), weekKey(D.now)])].filter((w) => w >= SEMAINES && !D.hp[w] && D.first).map((w) => [w, habits(D, w)]).filter(([, h]) => !h.neuf || h.prises).map(([w]) => [w, bossHp(D, w)]));
 const mille = (x) => Math.round(x / 1000) * 1000;
 export function bossHp(D, m) {
-  if (D.hp[m]) return D.hp[m]; const g = regOf(m), dur = g.dur + g.durRang * rankAt(D, m); if (m < NOUVEAU) return mille(vieuxRef(D, m) * dur);
+  if (D.hp[m]) return D.hp[m]; const g = sem(m) ? REG : regOf(m), dur = g.dur + g.durRang * rankAt(D, m); if (!sem(m) && m < NOUVEAU) return mille(vieuxRef(D, m) * dur);
   const h = habits(D, m); return mille(h.seance * h.n * dur);
 }
-export const bossXp = (D, m) => Math.round((REG.bossXp + REG.bossRang * rankAt(D, m)) * (1 + clamp((D.dmgMonth[m] || 0) / bossHp(D, m) - 1, 0, REG.bonusMax)));
+export const bossXp = (D, m) => { const g = sem(m) ? REG : regOf(m); return Math.round((g.bossXp + g.bossRang * rankAt(D, m)) * (1 + clamp(bossDmg(D, m) / bossHp(D, m) - 1, 0, REG.bonusMax))); };
 export const questXp = (q) => (q.manual ? REG.queteLibre : q.k === 'plan' || q.k === 'sport' ? REG.quetePlan : REG.quete);
 export const questBonus = (d) => (d.q.every((x) => x.manual) ? REG.bonusLibre : REG.bonus);
 
@@ -340,7 +344,7 @@ export function raidSet(m, rank) {
   const i = monthIdx(m), L = [[0, 1, 2][i % 3], [3, 4][i % 2], [5, 6, 7][i % 3]]; if (L.includes(rank)) return L;
   let k = 0; L.forEach((x, j) => { if (Math.abs(x - rank) < Math.abs(L[k] - rank)) k = j; }); L[k] = rank; return L;
 }
-export const raidBoss = (m, r, set) => (bossOf(m) + 1 + (set.includes(r) ? set.indexOf(r) : r < 3 ? 0 : r < 5 ? 1 : 2)) % 4; // jamais le boss du mois
+export const raidBoss = (m, r, set) => (bossOf(m) + 1 + (set.includes(r) ? set.indexOf(r) : r < 3 ? 0 : r < 5 ? 1 : 2)) % 4;
 /** Part de vie d'un joueur : à son niveau, plus facile s'il dépasse le rang du raid, jamais sous un minimum. */
 export const raidPart = (D, m, r) => { const R = REG.raids, ref = habits(D, m, Math.min(rankAt(D, m), r)).seance * Math.max(0.5, 1 - R.facile * Math.max(0, D.rank - r)); return mille(R.seances[r] * Math.max(ref, REG.seance[r] * R.plancher)); };
 export const raidGain = (r, d, s, n) => (d > 0 ? Math.round(REG.raids.xp[r] * clamp(d / s, 0, REG.max) * (1 + REG.parJoueur * clamp((n || 1) - 2, 0, REG.joueurs))) : 0);
@@ -474,7 +478,7 @@ const F = {
   course: [['r5', 'Premier 5 km', 'Cours 5 km d\'une traite', (X) => X.max.run, 5, 'km'], ['r10', 'Coureur', 'Cours 10 km d\'une traite', (X) => X.max.run, 10, 'km'], ['r21', 'Semi-marathonien', 'Cours 21,1 km d\'une traite', (X) => X.max.run, 21.09, 'km'], ['r42', 'Marathonien', 'Cours 42,2 km d\'une traite', (X) => X.max.run, 42.19, 'km'], ['r100', 'Avaleur de bitume', 'Cumule 100 km de course', (X) => X.km.run, 100, 'km'], ['r500', 'Semelles usées', 'Cumule 500 km de course', (X) => X.km.run, 500, 'km'], ['r1000', 'Mille bornes', 'Cumule 1 000 km de course', (X) => X.km.run, 1000, 'km'],
     ['v530', 'Bon rythme', 'Cours 5 km en moins de 30 minutes', (X) => X.v5 <= 30, 1], ['v525', 'Foulée rapide', 'Cours 5 km en moins de 25 minutes', (X) => X.v5 <= 25, 1], ['v520', 'Flèche', 'Cours 5 km en moins de 20 minutes', (X) => X.v5 <= 20, 1], ['v1050', 'Dix en cinquante', 'Cours 10 km en moins de 50 minutes', (X) => X.v10 <= 50, 1], ['v1040', 'Supersonique', 'Cours 10 km en moins de 40 minutes', (X) => X.v10 <= 40, 1], ['w100', 'Grand marcheur', 'Cumule 100 km de marche', (X) => X.km.walk, 100, 'km']],
   sports: [['b50', 'Sortie longue', 'Roule 50 km d\'une traite', (X) => X.max.bike, 50, 'km'], ['b101', 'Cent d\'un coup', 'Roule 100 km d\'une traite', (X) => X.max.bike, 100, 'km'], ['b100', 'Rouleur', 'Cumule 100 km de vélo', (X) => X.km.bike, 100, 'km'], ['b1000', 'Grand tour', 'Cumule 1 000 km de vélo', (X) => X.km.bike, 1000, 'km'], ['sw1', 'Nageur', 'Nage 1 km d\'une traite', (X) => X.max.swim, 1, 'km'], ['sw3', 'Grand bain', 'Nage 3 km d\'une traite', (X) => X.max.swim, 3, 'km'], ['sw20', 'Dauphin', 'Cumule 20 km de natation', (X) => X.km.swim, 20, 'km'], ['row5', 'Galérien', 'Rame 5 km d\'une traite', (X) => X.max.row, 5, 'km'], ['tri', 'Triathlète', 'Cours, roule et nage dans la même semaine', (X) => X.tri, 1], ['hyb', 'Hybride', '50 de force et 50 d\'endurance', (X) => Math.min(X.str, X.end), 50]],
-  combat: [['boss1', 'Tueur de boss', 'Vaincs un boss mensuel', (X) => X.boss, 1], ['boss3', 'Chasseur', 'Vaincs 3 boss mensuels', (X) => X.boss, 3], ['boss6', 'Fléau des colosses', 'Vaincs 6 boss mensuels', (X) => X.boss, 6], ['boss12', 'Exterminateur', 'Vaincs 12 boss mensuels', (X) => X.boss, 12], ['boss4', 'Tableau complet', 'Vaincs les 4 boss différents', (X) => X.boss4, 4], ['raid1', 'Frères d\'armes', 'Gagne un raid', (X) => X.raid, 1], ['raid5', 'Chef de meute', 'Gagne 5 raids', (X) => X.raid, 5], ['ami1', 'Rival', 'Ajoute un ami', (X) => X.amis, 1], ['ami5', 'Bande organisée', 'Ajoute 5 amis', (X) => X.amis, 5]],
+  combat: [['boss1', 'Tueur de boss', 'Vaincs un boss', (X) => X.boss, 1], ['boss3', 'Chasseur', 'Vaincs 5 boss', (X) => X.boss, 5], ['boss6', 'Fléau des colosses', 'Vaincs 15 boss', (X) => X.boss, 15], ['boss12', 'Exterminateur', 'Vaincs 40 boss', (X) => X.boss, 40], ['boss4', 'Tableau complet', 'Vaincs les 4 boss différents', (X) => X.boss4, 4], ['raid1', 'Frères d\'armes', 'Gagne un raid', (X) => X.raid, 1], ['raid5', 'Chef de meute', 'Gagne 5 raids', (X) => X.raid, 5], ['ami1', 'Rival', 'Ajoute un ami', (X) => X.amis, 1], ['ami5', 'Bande organisée', 'Ajoute 5 amis', (X) => X.amis, 5]],
   jeu: [['q10', 'Serviable', 'Accomplis 10 quêtes', (X) => X.q, 10], ['q100', 'Aventurier', 'Accomplis 100 quêtes', (X) => X.q, 100], ['q500', 'Héros du quotidien', 'Accomplis 500 quêtes', (X) => X.q, 500], ['qp7', 'Sans une miette', 'Accomplis les 3 quêtes du jour, 7 fois', (X) => X.qp, 7], ['qp50', 'Perfectionniste', 'Accomplis les 3 quêtes du jour, 50 fois', (X) => X.qp, 50], ['pl10', 'Parole tenue', 'Termine 10 séances prévues', (X) => X.plan, 10], ['pl50', 'Discipline absolue', 'Termine 50 séances prévues', (X) => X.plan, 50],
     ['l10', 'Niveau 10', 'Atteins le niveau 10', (X) => X.lvl, 10], ['l25', 'Niveau 25', 'Atteins le niveau 25', (X) => X.lvl, 25], ['l50', 'Niveau 50', 'Atteins le niveau 50', (X) => X.lvl, 50], ['rD', 'Rang D', 'Atteins le rang D', (X) => X.rank, 1], ['rC', 'Rang C', 'Atteins le rang C', (X) => X.rank, 2], ['rB', 'Rang B', 'Atteins le rang B', (X) => X.rank, 3], ['rA', 'Rang A', 'Atteins le rang A', (X) => X.rank, 4], ['rS', 'Rang S', 'Atteins le rang S', (X) => X.rank, 5], ['rSS', 'Rang SS', 'Atteins le rang SS', (X) => X.rank, 6], ['rSSS', 'Rang SSS', 'Atteins le rang SSS', (X) => X.rank, 7]],
   rare: [['tot', 'Avant le soleil', 'Commence une séance avant 7 h', (X) => X.matin, 1], ['tot10', 'Lève-tôt', 'Commence 10 séances avant 7 h', (X) => X.matin, 10], ['nuit', 'Oiseau de nuit', 'Commence une séance après 22 h', (X) => X.soir, 1], ['we', 'Pas de week-end', 'Entraîne-toi un samedi et le dimanche qui suit', (X) => X.we, 1], ['jan', 'Bonne résolution', 'Entraîne-toi un 1er janvier', (X) => X.jan, 1], ['noel', 'Même à Noël', 'Entraîne-toi un 25 décembre', (X) => X.noel, 1], ['all', 'De la tête aux pieds', 'Travaille 10 groupes musculaires dans la même semaine', (X) => X.mSem, 10], ['long', 'Endurance de fer', 'Tiens 2 heures d\'endurance d\'une traite', (X) => X.cmax, 120, 'min']],

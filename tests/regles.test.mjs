@@ -4,15 +4,17 @@ const db = Object.fromEntries(JSON.parse(readFileSync(new URL('../data/exercises
 const SQ = 'Barbell_Squat', sess = (t, k = 60, id = 's' + t) => ({ id, start: t, end: t + 36e5, bw: 75, ex: [{ id: SQ, sets: [1, 2, 3, 4].map(() => ({ k, r: 10, done: true })) }] });
 const jours = (s, L, k) => { for (const t of L) s.sessions.push(sess(t, k)); };
 
-// Nouveau joueur, fin décembre : l'ancienne règle reste pour décembre, janvier est un vrai mois
-{ const s = C.emptyState(); jours(s, [at(2026, 12, 26), at(2026, 12, 28)], 100); let D = C.derive(s, exo, at(2026, 12, 30));
-  const dec = C.bossHp(D, '2026-12'); assert.ok(dec < 15e3, 'décembre inchangé : ' + dec); assert.equal(C.freezeHp(D, '2026-12'), 0);
-  D = C.derive(s, exo, at(2027, 1, 1, 9)); const h = C.freezeHp(D, '2027-01'), jour = D.dmg / 2; assert.ok(h / jour > 12, `janvier : ${(h / jour).toFixed(1)} séances`); s.hp['2027-01'] = h;
+// Décembre 2026 garde son boss du mois ; ensuite un boss par semaine, à partir du lundi 28 décembre
+{ const s = C.emptyState(); jours(s, [at(2026, 12, 26), at(2026, 12, 28)], 150); let D = C.derive(s, exo, at(2026, 12, 30)), w = '2026-12-28'; const dec = C.bossHp(D, '2026-12'); assert.ok(dec < 15e3, 'décembre inchangé : ' + dec); assert.ok(D.bossWins.includes('2026-12')); const xp = C.bossXp(D, '2026-12'); assert.ok(xp >= 300);
+  const F = C.freezeHp(D); assert.deepEqual(Object.keys(F), [w]); assert.ok(F[w] / (D.dmg / 2) > 3, 'plus de 3 séances : ' + F[w]); assert.ok(!D.bossWins.includes(w)); s.hp = F;
   // Une fois fixée, la vie ne bouge plus, même si on change d'objectif, de rang ou qu'on s'entraîne plus
-  s.profile.target = 1; s.game.rank = 4; jours(s, [at(2027, 1, 3)], 300); D = C.derive(s, exo, at(2027, 1, 4)); assert.equal(C.bossHp(D, '2027-01'), h); assert.equal(C.freezeHp(D, '2027-01'), 0); assert.equal(C.raidShare(D, '2027-01'), Math.round(h * 1.3 / 1000) * 1000); }
-// Tout nouveau en janvier : fixée après 3 jours d'entraînement, jamais moins de 6 séances
-{ const s = C.emptyState(); let D = C.derive(s, exo, at(2027, 1, 28)); assert.ok(C.bossHp(D, '2027-01') >= C.REG.seance[0] * 6); jours(s, [at(2027, 1, 28), at(2027, 1, 29)]); D = C.derive(s, exo, at(2027, 1, 29, 20)); assert.equal(C.freezeHp(D, '2027-01'), 0);
-  jours(s, [at(2027, 1, 30)]); D = C.derive(s, exo, at(2027, 1, 30, 20)); const h = C.freezeHp(D, '2027-01'); assert.ok(h > 0 && D.dmg < h * 0.6, 'trois séances ne suffisent pas'); }
+  s.profile.target = 1; s.game.rank = 4; s.game.exams = [{ r: 4, t: at(2026, 12, 29) }]; jours(s, [at(2026, 12, 30), at(2027, 1, 1), at(2027, 1, 2)], 150); D = C.derive(s, exo, at(2027, 1, 3)); assert.equal(C.bossHp(D, w), F[w]); assert.ok(D.bossWins.includes(w)); assert.ok(C.rankAt(D, w) === 3 && C.bossXp(D, w) >= 120 && C.bossXp(D, w) <= 180);
+  D = C.derive(s, exo, at(2027, 1, 4, 8)); assert.ok(C.freezeHp(D)['2027-01-04'] > 0, 'nouveau boss le lundi'); assert.notEqual(C.bossOf(w), C.bossOf('2027-01-04')); assert.equal(D.bossWins.filter((k) => k.startsWith('2027-01')).length, 0);
+  const n = normalize(structuredClone({ ...s, hp: { ...F, 'x': 1 } })); assert.deepEqual(n.hp, F); const z = { ...structuredClone(n), zero: at(2026, 12, 30), upd: at(2026, 12, 30) + 1, hp: {} }; assert.deepEqual(merge(n, z).hp, {}); }
+// Nouveau joueur en fin de semaine : fixée après sa première séance, jamais moins de 2 séances
+{ const s = C.emptyState(); let D = C.derive(s, exo, at(2027, 1, 9)); assert.deepEqual(C.freezeHp(D), {}); assert.ok(C.bossHp(D, '2027-01-04') >= C.REG.seance[0] * 2); jours(s, [at(2027, 1, 9)], 150); D = C.derive(s, exo, at(2027, 1, 9, 20)); const h = C.freezeHp(D)['2027-01-04']; assert.ok(h > D.dmg * 1.9); }
+// Semaine sans ouvrir l'app : sa vie est fixée ensuite, avec les habitudes d'avant
+{ const s = C.emptyState(); jours(s, [2, 4, 6, 9, 11, 13, 16, 18, 20].map((d) => at(2027, 1, d + 2)), 100); const F = C.freezeHp(C.derive(s, exo, at(2027, 1, 27))); assert.deepEqual(Object.keys(F).sort(), ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25']); }
 // Endurance dans une séance : une seule séance, mais les km, l'XP et les dégâts comptent
 { const s = C.emptyState(), t = at(2027, 1, 5), S = sess(t, 60, 'mix'); s.sessions.push(S); s.cardio.push({ id: 'run', sid: 'mix', p: 0, date: t + 1, sport: 'run', km: 2, min: 12, hr: 0 }); const D = C.derive(s, exo, t + C.DAY), X = C.featStats(D, s, exo), seul = C.derive({ ...s, cardio: [] }, exo, t + C.DAY);
   assert.equal(D.km.run, 2); assert.equal(D.days['2027-01-05'].n, 1); assert.equal(X.n, 1); assert.equal(X.mix, 1); assert.ok(D.sess.mix.dmg > seul.sess.mix.dmg + 1000); assert.ok(D.endurance > 0); assert.equal(D.sess.mix.xp - seul.sess.mix.xp, D.card.run.xp);
